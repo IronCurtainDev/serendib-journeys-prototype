@@ -5,30 +5,57 @@ import { ArrowRight, Binoculars, Landmark, Leaf, ShieldCheck, Sparkles, Star, Wa
 import { useEffect, useState } from "react";
 import { guides as defaultGuides, images, tours as defaultTours, type Tour, type Guide } from "@/lib/data";
 import { TourCard } from "@/components/tour-card";
+import { TourCardSkeleton, GuideMiniSkeleton } from "@/components/card-skeletons";
 
 export default function Home() {
-  const [liveTours, setLiveTours] = useState<Tour[]>(defaultTours);
-  const [liveGuides, setLiveGuides] = useState<Guide[]>(defaultGuides);
+  const [liveTours, setLiveTours] = useState<Tour[]>([]);
+  const [liveGuides, setLiveGuides] = useState<Guide[]>([]);
+  const [isLoadingTours, setIsLoadingTours] = useState(true);
+  const [isLoadingGuides, setIsLoadingGuides] = useState(true);
 
   useEffect(() => {
+    let isMounted = true;
     fetch("/api/tours")
       .then((res) => res.json())
-      .then((data) => {
+      .then((data: any) => {
+        if (!isMounted) return;
         if (Array.isArray(data.tours) && data.tours.length > 0) {
           setLiveTours(data.tours);
+        } else {
+          setLiveTours(defaultTours);
         }
       })
-      .catch((err) => console.warn("Failed to load live tours:", err));
+      .catch((err) => {
+        console.warn("Failed to load live tours:", err);
+        if (isMounted) setLiveTours(defaultTours);
+      })
+      .finally(() => {
+        if (isMounted) setIsLoadingTours(false);
+      });
 
     fetch("/api/guides")
       .then((res) => res.json())
-      .then((data) => {
+      .then((data: any) => {
+        if (!isMounted) return;
         if (Array.isArray(data.guides) && data.guides.length > 0) {
           setLiveGuides(data.guides);
+        } else {
+          setLiveGuides(defaultGuides);
         }
       })
-      .catch((err) => console.warn("Failed to load live guides:", err));
+      .catch((err) => {
+        console.warn("Failed to load live guides:", err);
+        if (isMounted) setLiveGuides(defaultGuides);
+      })
+      .finally(() => {
+        if (isMounted) setIsLoadingGuides(false);
+      });
+
+    return () => {
+      isMounted = false;
+    };
   }, []);
+
   return (
     <main>
       <section className="hero">
@@ -114,9 +141,15 @@ export default function Home() {
           </Link>
         </div>
         <div className="tour-grid">
-          {liveTours.slice(0, 3).map((tour) => (
-            <TourCard key={tour.slug} tour={tour} />
-          ))}
+          {isLoadingTours ? (
+            Array.from({ length: 3 }).map((_, i) => (
+              <TourCardSkeleton key={i} />
+            ))
+          ) : (
+            liveTours.slice(0, 3).map((tour) => (
+              <TourCard key={tour.slug} tour={tour} />
+            ))
+          )}
         </div>
       </section>
 
@@ -194,31 +227,37 @@ export default function Home() {
           </div>
         </div>
         <div className="guide-row">
-          {liveGuides.slice(0, 3).map((g) => (
-            <Link href={`/guides/${g.slug}`} className="guide-mini" key={g.slug}>
-              <div className="avatar large" style={{ background: g.color }}>
-                {g.image ? (
-                  <img
-                    src={g.image}
-                    alt={g.name}
-                    className="avatar-img"
-                    onError={(e) => {
-                      (e.currentTarget as HTMLElement).style.display = "none";
-                    }}
-                  />
-                ) : null}
-                <span className="avatar-initials">{g.initials}</span>
-              </div>
-              <div>
-                <h3>{g.name}</h3>
-                <p>{g.role}</p>
-                <span>
-                  <Star size={14} fill="currentColor" /> {g.rating} · {g.years} years guiding
-                </span>
-              </div>
-              <ArrowRight />
-            </Link>
-          ))}
+          {isLoadingGuides ? (
+            Array.from({ length: 3 }).map((_, i) => (
+              <GuideMiniSkeleton key={i} />
+            ))
+          ) : (
+            liveGuides.slice(0, 3).map((g) => (
+              <Link href={`/guides/${g.slug}`} className="guide-mini" key={g.slug}>
+                <div className="avatar large" style={{ background: g.color }}>
+                  {g.image ? (
+                    <img
+                      src={g.image}
+                      alt={g.name}
+                      className="avatar-img"
+                      onError={(e) => {
+                        (e.currentTarget as HTMLElement).style.display = "none";
+                      }}
+                    />
+                  ) : null}
+                  <span className="avatar-initials">{g.initials}</span>
+                </div>
+                <div>
+                  <h3>{g.name}</h3>
+                  <p>{g.role}</p>
+                  <span>
+                    <Star size={14} fill="currentColor" /> {g.rating} · {g.years} years guiding
+                  </span>
+                </div>
+                <ArrowRight />
+              </Link>
+            ))
+          )}
         </div>
       </section>
 

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { SlidersHorizontal, X } from "lucide-react";
 import { tours, type Tour } from "@/lib/data";
 import { TourCard } from "@/components/tour-card";
+import { TourCardSkeleton } from "@/components/card-skeletons";
 import { BrandSelect } from "@/components/brand-select";
 import { ListPagination } from "@/components/list-pagination";
 import { PAGE_SIZES, paginate } from "@/lib/paginate";
@@ -31,17 +32,31 @@ export default function ToursPage() {
   const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
   const [sort, setSort] = useState("recommended");
   const [page, setPage] = useState(1);
-  const [items, setItems] = useState<Tour[]>(tours);
+  const [items, setItems] = useState<Tour[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
+    let isMounted = true;
     fetch("/api/tours")
       .then((res) => res.json())
-      .then((data) => {
+      .then((data: any) => {
+        if (!isMounted) return;
         if (Array.isArray(data.tours) && data.tours.length > 0) {
           setItems(data.tours);
+        } else {
+          setItems(tours);
         }
       })
-      .catch((err) => console.warn("Failed to load live tours:", err));
+      .catch((err) => {
+        console.warn("Failed to load live tours:", err);
+        if (isMounted) setItems(tours);
+      })
+      .finally(() => {
+        if (isMounted) setIsLoading(false);
+      });
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   const filtered = useMemo(() => {
@@ -191,7 +206,16 @@ export default function ToursPage() {
         {/* Results Count & Sort Header */}
         <div className="results-head">
           <span>
-            <b>{filtered.length}</b> journeys found
+            {isLoading ? (
+              <span
+                className="skeleton-shimmer skeleton-line inline-block"
+                style={{ width: "130px", height: "18px", verticalAlign: "middle" }}
+              />
+            ) : (
+              <>
+                <b>{filtered.length}</b> journeys found
+              </>
+            )}
           </span>
           <div className="flex items-center gap-2">
             <span className="font-display text-sm font-medium text-muted">Sort</span>
@@ -206,8 +230,14 @@ export default function ToursPage() {
           </div>
         </div>
 
-        {/* Listings or Empty State */}
-        {filtered.length ? (
+        {/* Listings, Loading Skeletons, or Empty State */}
+        {isLoading ? (
+          <div className="listing-grid">
+            {Array.from({ length: PAGE_SIZES.tours }).map((_, i) => (
+              <TourCardSkeleton key={i} />
+            ))}
+          </div>
+        ) : filtered.length ? (
           <>
             <div className="listing-grid">
               {pageItems.map((t) => (
@@ -244,9 +274,10 @@ export default function ToursPage() {
         filters={filterValues}
         onApply={(next) => setFilterValues(next)}
         onReset={() => setFilterValues(DEFAULT_FILTERS)}
-        allTours={items}
+        allTours={items.length > 0 ? items : tours}
       />
     </main>
   );
+
 }
 
