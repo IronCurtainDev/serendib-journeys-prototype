@@ -1984,6 +1984,7 @@ h3 {
 }
 .admin-sidebar .brand { margin-bottom: 2.25rem; }
 .admin-nav { display: flex; flex-direction: column; gap: 0.3rem; }
+.admin-nav a,
 .admin-nav button {
   display: flex;
   gap: 0.75rem;
@@ -1998,7 +1999,10 @@ h3 {
   cursor: pointer;
   font-family: var(--font-outfit);
   font-weight: 550;
+  text-decoration: none;
 }
+.admin-nav a.active,
+.admin-nav a:hover,
 .admin-nav button.active,
 .admin-nav button:hover {
   background: rgb(255 255 255 / 0.08);
