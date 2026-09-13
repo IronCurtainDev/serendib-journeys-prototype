@@ -16,6 +16,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { Guide } from "@/db/schema";
 import { ListPagination } from "@/components/list-pagination";
 import { PAGE_SIZES, paginate } from "@/lib/paginate";
+import { R2ImageUploader } from "@/components/admin/r2-image-uploader";
 
 export default function AdminGuidesPage() {
   const [guides, setGuides] = useState<Guide[]>([]);
@@ -427,15 +428,12 @@ function GuideModal({
             </div>
           </div>
 
-          <div className="admin-form-group">
-            <label>Avatar / Photo URL</label>
-            <input
-              type="url"
-              value={image}
-              onChange={(e) => setImage(e.target.value)}
-              placeholder="https://images.unsplash.com/..."
-            />
-          </div>
+          <R2ImageUploader
+            label="Guide Portrait Photo (Cloudflare S3 / R2)"
+            value={image}
+            onChange={setImage}
+            aspectRatioHint="Recommended: Square or portrait avatar photo"
+          />
 
           <div className="admin-form-group">
             <label>Guide Bio & Background</label>

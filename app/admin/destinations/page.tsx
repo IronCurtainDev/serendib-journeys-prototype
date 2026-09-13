@@ -16,6 +16,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { Destination } from "@/db/schema";
 import { ListPagination } from "@/components/list-pagination";
 import { PAGE_SIZES, paginate } from "@/lib/paginate";
+import { R2ImageUploader } from "@/components/admin/r2-image-uploader";
 
 export default function AdminDestinationsPage() {
   const [destinations, setDestinations] = useState<Destination[]>([]);
@@ -390,15 +391,12 @@ function DestinationModal({
             </div>
           </div>
 
-          <div className="admin-form-group">
-            <label>Image URL</label>
-            <input
-              type="url"
-              value={image}
-              onChange={(e) => setImage(e.target.value)}
-              placeholder="https://images.unsplash.com/..."
-            />
-          </div>
+          <R2ImageUploader
+            label="Destination Cover Photo (Cloudflare S3 / R2)"
+            value={image}
+            onChange={setImage}
+            aspectRatioHint="Recommended: 1200x800 scenic destination photo"
+          />
 
           <div className="admin-form-group">
             <label>Description Copy *</label>

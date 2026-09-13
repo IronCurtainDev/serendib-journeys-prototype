@@ -17,6 +17,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { Tour } from "@/db/schema";
 import { ListPagination } from "@/components/list-pagination";
 import { PAGE_SIZES, paginate } from "@/lib/paginate";
+import { R2ImageUploader } from "@/components/admin/r2-image-uploader";
 
 export default function AdminToursPage() {
   const [tours, setTours] = useState<Tour[]>([]);
@@ -449,15 +450,12 @@ function TourModal({
             </select>
           </div>
 
-          <div className="admin-form-group">
-            <label>Hero Image URL</label>
-            <input
-              type="url"
-              value={image}
-              onChange={(e) => setImage(e.target.value)}
-              placeholder="https://images.unsplash.com/..."
-            />
-          </div>
+          <R2ImageUploader
+            label="Tour Hero Image (Cloudflare S3 / R2)"
+            value={image}
+            onChange={setImage}
+            aspectRatioHint="Recommended: 1200x800 high-res banner photo"
+          />
 
           <div className="admin-form-group">
             <label>Overview Summary / Blurb</label>
