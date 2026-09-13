@@ -42,14 +42,26 @@ export default function TourDetail({ params }: { params?: Promise<{ slug: string
   const recommended = getRecommendedTours(tour, 3);
   const firstName = guide.name.split(" ")[0];
   const nights = Math.max(tour.duration - 1, 1);
+
+  // Parse gallery JSON from DB (may be a string like '["url1","url2"]' or already an array)
+  const galleryExtra: string[] = (() => {
+    const raw = (tour as any).gallery;
+    if (Array.isArray(raw)) return raw.filter(Boolean);
+    if (typeof raw === "string") {
+      try { return (JSON.parse(raw) as string[]).filter(Boolean); } catch { return []; }
+    }
+    return [];
+  })();
+
+  // Build gallery: hero image first, then additional gallery images, deduped
   const galleryImages = [
     { src: tour.image, alt: `${tour.destination} landscape` },
-    { src: images.train, alt: "Hill-country railway through Sri Lanka" },
-    { src: images.safari, alt: "Wildlife safari in Sri Lanka" },
-    { src: images.sigiriya, alt: "Sigiriya and Cultural Triangle views" },
+    ...galleryExtra.map((src, i) => ({ src, alt: `${tour.title} – gallery photo ${i + 2}` })),
   ].filter(
-    (item, i, list) => list.findIndex((other) => other.src === item.src) === i
+    (item, i, list) =>
+      item.src && list.findIndex((other) => other.src === item.src) === i
   );
+
 
   return (
     <main className="tour-detail">

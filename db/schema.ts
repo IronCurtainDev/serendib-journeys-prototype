@@ -33,7 +33,11 @@ export const tours = sqliteTable("tours", {
   title: text("title").notNull(),
   eyebrow: text("eyebrow").notNull(),
   image: text("image").notNull(),
+  /** JSON array of additional gallery image URLs, e.g. '["https://...", "https://..."]' */
+  gallery: text("gallery").default("[]"),
   destination: text("destination").notNull(),
+  /** JSON array of destination slugs this tour covers, e.g. '["yala","tangalle"]' */
+  destinationSlugs: text("destination_slugs").default("[]"),
   duration: integer("duration").notNull(),
   rating: real("rating").notNull().default(4.8),
   reviews: integer("reviews").notNull().default(50),

@@ -11,6 +11,15 @@ function slugify(text: string): string {
     .replace(/^-+|-+$/g, "");
 }
 
+/** Parse a JSON string field safely, returning a default if invalid */
+function parseJson<T>(val: unknown, fallback: T): T {
+  if (Array.isArray(val)) return val as T;
+  if (typeof val === "string") {
+    try { return JSON.parse(val); } catch { return fallback; }
+  }
+  return fallback;
+}
+
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
@@ -70,13 +79,16 @@ export async function POST(request: Request) {
       return Response.json({ error: "Database not connected" }, { status: 503 });
     }
 
-    const body = await request.json() as Partial<Tour>;
+    const body = await request.json() as Partial<Tour> & { gallery?: string[]; destinationSlugs?: string[] };
     if (!body.title || !body.destination || !body.price) {
       return Response.json({ error: "Title, destination, and price are required." }, { status: 400 });
     }
 
     const slug = body.slug ? slugify(body.slug) : slugify(body.title) + "-" + Math.floor(100 + Math.random() * 900);
     const db = getDb();
+
+    const galleryArr = parseJson<string[]>(body.gallery, []);
+    const destSlugsArr = parseJson<string[]>(body.destinationSlugs, []);
 
     const [inserted] = await db
       .insert(tours)
@@ -85,7 +97,9 @@ export async function POST(request: Request) {
         title: body.title,
         eyebrow: body.eyebrow || `${body.destination} · Private Tour`,
         image: body.image || "https://images.unsplash.com/photo-1612862862126-865765df2ded?w=1200&q=80",
+        gallery: JSON.stringify(galleryArr),
         destination: body.destination,
+        destinationSlugs: JSON.stringify(destSlugsArr),
         duration: Number(body.duration) || 3,
         rating: Number(body.rating) || 4.9,
         reviews: Number(body.reviews) || 12,
@@ -111,7 +125,10 @@ export async function PUT(request: Request) {
       return Response.json({ error: "Database not connected" }, { status: 503 });
     }
 
-    const body = await request.json() as { id?: number; slug?: string } & Partial<Tour>;
+    const body = await request.json() as { id?: number; slug?: string } & Partial<Tour> & {
+      gallery?: string[];
+      destinationSlugs?: string[];
+    };
     const db = getDb();
 
     let condition;
@@ -130,13 +147,17 @@ export async function PUT(request: Request) {
     if (body.title !== undefined) updateData.title = body.title;
     if (body.eyebrow !== undefined) updateData.eyebrow = body.eyebrow;
     if (body.image !== undefined) updateData.image = body.image;
+    if (body.gallery !== undefined) updateData.gallery = JSON.stringify(parseJson<string[]>(body.gallery, []));
     if (body.destination !== undefined) updateData.destination = body.destination;
+    if (body.destinationSlugs !== undefined) updateData.destinationSlugs = JSON.stringify(parseJson<string[]>(body.destinationSlugs, []));
     if (body.duration !== undefined) updateData.duration = Number(body.duration);
     if (body.price !== undefined) updateData.price = Number(body.price);
     if (body.style !== undefined) updateData.style = body.style;
     if (body.groupType !== undefined) updateData.groupType = body.groupType;
     if (body.badge !== undefined) updateData.badge = body.badge;
     if (body.blurb !== undefined) updateData.blurb = body.blurb;
+    if (body.rating !== undefined) updateData.rating = Number(body.rating);
+    if (body.reviews !== undefined) updateData.reviews = Number(body.reviews);
     if (body.isDeleted !== undefined) updateData.isDeleted = body.isDeleted ? 1 : 0;
 
     const [updated] = await db
