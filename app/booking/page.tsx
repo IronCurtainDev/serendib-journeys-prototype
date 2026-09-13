@@ -37,6 +37,7 @@ export default function BookingPage() {
   const [phone, setPhone] = useState("+44 7700 900123");
   const [country, setCountry] = useState("United Kingdom");
   const [language, setLanguage] = useState("English");
+  const [specialRequests, setSpecialRequests] = useState("");
   const [reference, setReference] = useState("SJ-1091");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [dbSource, setDbSource] = useState<string | null>(null);
@@ -62,6 +63,7 @@ export default function BookingPage() {
           startDate,
           adults,
           totalPrice: total,
+          notes: specialRequests || null,
         }),
       });
       const data = await res.json();
@@ -222,6 +224,25 @@ export default function BookingPage() {
                   aria-label="Preferred language"
                 />
               </div>
+              <div className="field full" style={{ gridColumn: "1 / -1" }}>
+                <label>Special requests, dietary preferences, or flight notes (optional)</label>
+                <textarea
+                  value={specialRequests}
+                  onChange={(e) => setSpecialRequests(e.target.value)}
+                  placeholder="e.g. Vegetarian/vegan meals, travelling with young children, need wheelchair accessible vehicle, window seats on scenic train..."
+                  rows={3}
+                  style={{
+                    width: "100%",
+                    padding: "10px 14px",
+                    borderRadius: "8px",
+                    border: "1px solid #d1d5db",
+                    fontSize: "13px",
+                    fontFamily: "inherit",
+                    lineHeight: "1.4",
+                    boxSizing: "border-box",
+                  }}
+                />
+              </div>
             </div>
           </>
         )}
@@ -237,6 +258,14 @@ export default function BookingPage() {
               <hr />
               <p className="eyebrow">Lead traveller</p>
               <p>{firstName} {lastName} · {email}</p>
+              {phone && <p style={{ fontSize: "13px", color: "#666", margin: "2px 0 0" }}>WhatsApp: {phone}</p>}
+              {specialRequests && (
+                <>
+                  <hr />
+                  <p className="eyebrow">Special requests</p>
+                  <p style={{ fontStyle: "italic", color: "#374151" }}>&ldquo;{specialRequests}&rdquo;</p>
+                </>
+              )}
               <hr />
               <div className="booking-total">
                 <span>Estimated total</span>
