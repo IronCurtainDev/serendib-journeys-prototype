@@ -171,9 +171,14 @@ export default function AdminToursPage() {
             {activeCount} active · {archivedCount} soft-deleted · Live synchronized with frontend
           </span>
         </div>
-        <button className="button button-dark" onClick={() => setIsCreating(true)}>
-          <Plus size={16} /> Add New Tour
-        </button>
+        <div style={{ display: "flex", gap: "8px" }}>
+          <button className="button button-outline" onClick={loadTours} title="Refresh from D1">
+            <RefreshCw size={15} /> Refresh
+          </button>
+          <button className="button button-dark" onClick={() => setIsCreating(true)}>
+            <Plus size={16} /> Add New Tour
+          </button>
+        </div>
       </div>
 
       {/* Filter Toolbar */}
@@ -182,7 +187,7 @@ export default function AdminToursPage() {
           <Search size={15} color="#9ca3af" />
           <input
             type="text"
-            placeholder="Search tours by title or destination..."
+            placeholder="Search tours by title, destination or slug..."
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
@@ -211,6 +216,7 @@ export default function AdminToursPage() {
             <th>Destination</th>
             <th>Duration</th>
             <th>Price</th>
+            <th>Style</th>
             <th>Status</th>
             <th style={{ textAlign: "right" }}>Actions</th>
           </tr>
@@ -218,7 +224,7 @@ export default function AdminToursPage() {
         <tbody>
           {pagedTours.length === 0 ? (
             <tr>
-              <td colSpan={6} style={{ textAlign: "center", padding: "2.5rem", color: "#6b7280" }}>
+              <td colSpan={7} style={{ textAlign: "center", padding: "2.5rem", color: "#6b7280" }}>
                 {loading ? "Loading tours from Cloudflare D1..." : "No tours matching your filter."}
               </td>
             </tr>
@@ -240,7 +246,8 @@ export default function AdminToursPage() {
                       <b>{tour.title}</b>
                       <br />
                       <small style={{ color: "#6b7280" }}>
-                        /{tour.slug} · {tour.style}
+                        /{tour.slug}
+                        {tour.badge ? ` · 🏷 ${tour.badge}` : ""}
                       </small>
                     </div>
                   </div>
@@ -249,6 +256,18 @@ export default function AdminToursPage() {
                 <td>{tour.duration} days</td>
                 <td>
                   <b>${tour.price.toLocaleString()}</b>
+                </td>
+                <td>
+                  <span style={{
+                    display: "inline-block",
+                    padding: "2px 8px",
+                    borderRadius: "99px",
+                    fontSize: "12px",
+                    background: "#f3f4f6",
+                    color: "#374151",
+                  }}>
+                    {tour.style}
+                  </span>
                 </td>
                 <td>
                   <span className={`status ${tour.isDeleted === 1 ? "archived" : "active"}`}>
@@ -322,6 +341,25 @@ export default function AdminToursPage() {
   );
 }
 
+/* ─── Section label helper ─── */
+function SectionLabel({ children }: { children: React.ReactNode }) {
+  return (
+    <div style={{
+      fontSize: "11px",
+      fontWeight: 700,
+      letterSpacing: "0.08em",
+      textTransform: "uppercase",
+      color: "#9ca3af",
+      padding: "1rem 0 0.4rem",
+      borderBottom: "1px solid #f0f0f0",
+      marginBottom: "0.75rem",
+    }}>
+      {children}
+    </div>
+  );
+}
+
+/* ─── Full-featured Tour Create / Edit Modal ─── */
 function TourModal({
   tour,
   isCreating,
@@ -335,47 +373,91 @@ function TourModal({
   onClose: () => void;
   onSave: (data: Partial<Tour>) => void;
 }) {
+  /* ── Core fields ── */
   const [title, setTitle] = useState(tour?.title || "");
   const [slug, setSlug] = useState(tour?.slug || "");
+  const [eyebrow, setEyebrow] = useState(tour?.eyebrow || "");
+  const [badge, setBadge] = useState(tour?.badge || "");
   const [destination, setDestination] = useState(tour?.destination || "Cultural Triangle");
   const [duration, setDuration] = useState(tour?.duration ? String(tour.duration) : "4");
   const [price, setPrice] = useState(tour?.price ? String(tour.price) : "1650");
   const [style, setStyle] = useState(tour?.style || "Culture");
+  const [groupType, setGroupType] = useState(tour?.groupType || "Private");
+
+  /* ── Media ── */
   const [image, setImage] = useState(
     tour?.image || "https://images.unsplash.com/photo-1546708973-b339540b5162?w=1200&q=80"
   );
+
+  /* ── Content ── */
   const [blurb, setBlurb] = useState(
     tour?.blurb || "Immerse yourself in private temple visits, scenic tea plantations, and heritage stays."
   );
 
+  /* ── Social proof ── */
+  const [rating, setRating] = useState(tour?.rating ? String(tour.rating) : "4.9");
+  const [reviews, setReviews] = useState(tour?.reviews ? String(tour.reviews) : "16");
+
+  /* Auto-generate slug from title while creating */
+  function slugify(text: string) {
+    return text
+      .toLowerCase()
+      .trim()
+      .replace(/[^\w\s-]/g, "")
+      .replace(/[\s_-]+/g, "-")
+      .replace(/^-+|-+$/g, "");
+  }
+
+  function handleTitleChange(val: string) {
+    setTitle(val);
+    if (isCreating && !slug) {
+      setSlug(slugify(val));
+    }
+  }
+
+  /* Auto-generate eyebrow from destination */
+  function handleDestinationChange(val: string) {
+    setDestination(val);
+    if (!eyebrow || eyebrow === `${destination} · Private Tour`) {
+      setEyebrow(`${val} · Private Tour`);
+    }
+  }
+
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!title || !destination || !price) {
-      alert("Please provide Title, Destination, and Price.");
+      alert("Please provide Tour Title, Destination Region, and Price.");
       return;
     }
+    const ratingNum = Math.min(5, Math.max(1, Number(rating) || 4.9));
     onSave({
       title,
       slug: slug || undefined,
+      eyebrow: eyebrow || `${destination} · Private Tour`,
+      badge: badge || null,
       destination,
       duration: Number(duration) || 4,
       price: Number(price) || 1500,
       style,
+      groupType,
       image,
       blurb,
-      eyebrow: `${destination} · Private Tour`,
-      groupType: "Private",
-      rating: tour?.rating || 4.9,
-      reviews: tour?.reviews || 16,
+      rating: ratingNum,
+      reviews: Number(reviews) || 16,
     });
   }
 
   return (
     <div className="admin-modal-backdrop" onClick={onClose}>
-      <div className="admin-modal-content" onClick={(e) => e.stopPropagation()}>
+      <div
+        className="admin-modal-content"
+        onClick={(e) => e.stopPropagation()}
+        style={{ maxWidth: "760px", maxHeight: "92vh", overflowY: "auto" }}
+      >
+        {/* Modal Header */}
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1.25rem" }}>
           <h2 style={{ margin: 0, fontSize: "1.25rem", fontFamily: "var(--font-outfit)" }}>
-            {isCreating ? "Create New Tour" : `Edit Tour: ${tour?.title}`}
+            {isCreating ? "✦ Create New Tour" : `Edit Tour: ${tour?.title}`}
           </h2>
           <button onClick={onClose} style={{ background: "none", border: "none", cursor: "pointer" }}>
             <X size={20} />
@@ -383,16 +465,73 @@ function TourModal({
         </div>
 
         <form onSubmit={handleSubmit}>
+
+          {/* ── BASIC INFO ── */}
+          <SectionLabel>Basic Information</SectionLabel>
+
           <div className="admin-form-group">
             <label>Tour Title *</label>
             <input
               type="text"
               required
               value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g. Hill Country & Tea Trails"
+              onChange={(e) => handleTitleChange(e.target.value)}
+              placeholder="e.g. Hill Country & Tea Trails Explorer"
             />
           </div>
+
+          <div className="admin-form-row">
+            <div className="admin-form-group">
+              <label>Slug (URL key)</label>
+              <input
+                type="text"
+                value={slug}
+                onChange={(e) => setSlug(e.target.value)}
+                placeholder="auto-generated from title"
+              />
+              <small style={{ color: "#9ca3af", fontSize: "11px" }}>
+                Live URL: /tours/{slug || "<auto>"}
+              </small>
+            </div>
+            <div className="admin-form-group">
+              <label>Eyebrow / Subtitle</label>
+              <input
+                type="text"
+                value={eyebrow}
+                onChange={(e) => setEyebrow(e.target.value)}
+                placeholder="e.g. Hill Country · Private Tour"
+              />
+              <small style={{ color: "#9ca3af", fontSize: "11px" }}>
+                Shown above the title on the tour page
+              </small>
+            </div>
+          </div>
+
+          <div className="admin-form-row">
+            <div className="admin-form-group">
+              <label>Badge / Label (optional)</label>
+              <input
+                type="text"
+                value={badge}
+                onChange={(e) => setBadge(e.target.value)}
+                placeholder="e.g. Best Seller, New, Seasonal"
+              />
+              <small style={{ color: "#9ca3af", fontSize: "11px" }}>
+                Displayed as a ribbon on the tour card
+              </small>
+            </div>
+            <div className="admin-form-group">
+              <label>Group Type</label>
+              <select value={groupType} onChange={(e) => setGroupType(e.target.value)}>
+                <option value="Private">Private (solo / couple / family)</option>
+                <option value="Small group">Small group (up to 8)</option>
+                <option value="Shared">Shared / Join-in group</option>
+              </select>
+            </div>
+          </div>
+
+          {/* ── DESTINATION & ITINERARY ── */}
+          <SectionLabel>Destination & Itinerary</SectionLabel>
 
           <div className="admin-form-row">
             <div className="admin-form-group">
@@ -401,18 +540,22 @@ function TourModal({
                 type="text"
                 required
                 value={destination}
-                onChange={(e) => setDestination(e.target.value)}
-                placeholder="e.g. Hill Country, Galle, Yala"
+                onChange={(e) => handleDestinationChange(e.target.value)}
+                placeholder="e.g. Hill Country, Galle Fort, Yala"
               />
             </div>
             <div className="admin-form-group">
-              <label>Slug (URL Key)</label>
-              <input
-                type="text"
-                value={slug}
-                onChange={(e) => setSlug(e.target.value)}
-                placeholder="Leave blank to auto-generate"
-              />
+              <label>Travel Style / Category</label>
+              <select value={style} onChange={(e) => setStyle(e.target.value)}>
+                <option value="Culture">Culture & Heritage</option>
+                <option value="Wildlife">Wildlife & Safari</option>
+                <option value="Coast">Coastal & Marine</option>
+                <option value="Highlands">Tea Country & Highlands</option>
+                <option value="Wellness">Ayurveda & Wellness</option>
+                <option value="Adventure">Adventure & Trekking</option>
+                <option value="Family">Family Friendly</option>
+                <option value="Luxury">Luxury Escapes</option>
+              </select>
             </div>
           </div>
 
@@ -422,10 +565,14 @@ function TourModal({
               <input
                 type="number"
                 min="1"
+                max="30"
                 required
                 value={duration}
                 onChange={(e) => setDuration(e.target.value)}
               />
+              <small style={{ color: "#9ca3af", fontSize: "11px" }}>
+                Nights = {Math.max(Number(duration) - 1, 1)}
+              </small>
             </div>
             <div className="admin-form-group">
               <label>Starting Price (USD $) *</label>
@@ -436,43 +583,108 @@ function TourModal({
                 value={price}
                 onChange={(e) => setPrice(e.target.value)}
               />
+              <small style={{ color: "#9ca3af", fontSize: "11px" }}>
+                Displayed as "from ${price} / person"
+              </small>
             </div>
           </div>
 
-          <div className="admin-form-group">
-            <label>Travel Style / Category</label>
-            <select value={style} onChange={(e) => setStyle(e.target.value)}>
-              <option value="Culture">Culture & Heritage</option>
-              <option value="Wildlife">Wildlife & Safari</option>
-              <option value="Coast">Coastal & Marine</option>
-              <option value="Highlands">Tea Country & Highlands</option>
-              <option value="Wellness">Ayurveda & Wellness</option>
-            </select>
-          </div>
+          {/* ── MEDIA ── */}
+          <SectionLabel>Hero Image</SectionLabel>
 
           <R2ImageUploader
-            label="Tour Hero Image (Cloudflare S3 / R2)"
+            label="Tour Hero Image (Cloudflare R2 / S3)"
             value={image}
             onChange={setImage}
-            aspectRatioHint="Recommended: 1200x800 high-res banner photo"
+            aspectRatioHint="Recommended: 1200×800 landscape. Used in tour cards & detail banner."
           />
 
+          {/* ── CONTENT ── */}
+          <SectionLabel>Content & Description</SectionLabel>
+
           <div className="admin-form-group">
-            <label>Overview Summary / Blurb</label>
+            <label>Overview / Blurb *</label>
             <textarea
-              rows={3}
+              rows={4}
+              required
               value={blurb}
               onChange={(e) => setBlurb(e.target.value)}
-              placeholder="Describe what makes this itinerary special..."
+              placeholder="Describe what makes this itinerary special. What will travellers experience? What's the pace, vibe, and standout moment?"
             />
+            <small style={{ color: "#9ca3af", fontSize: "11px" }}>
+              Shown in the "The journey" section on the tour detail page and on tour cards.
+            </small>
           </div>
 
-          <div style={{ display: "flex", justifyContent: "flex-end", gap: "10px", marginTop: "1.5rem" }}>
+          {/* ── SOCIAL PROOF ── */}
+          <SectionLabel>Ratings & Social Proof</SectionLabel>
+
+          <div className="admin-form-row">
+            <div className="admin-form-group">
+              <label>Average Rating (1.0 – 5.0)</label>
+              <input
+                type="number"
+                min="1"
+                max="5"
+                step="0.1"
+                value={rating}
+                onChange={(e) => setRating(e.target.value)}
+              />
+              <small style={{ color: "#9ca3af", fontSize: "11px" }}>
+                Shown as ★ {rating} on the tour page
+              </small>
+            </div>
+            <div className="admin-form-group">
+              <label>Number of Reviews</label>
+              <input
+                type="number"
+                min="0"
+                value={reviews}
+                onChange={(e) => setReviews(e.target.value)}
+              />
+              <small style={{ color: "#9ca3af", fontSize: "11px" }}>
+                Shown as ({reviews} reviews)
+              </small>
+            </div>
+          </div>
+
+          {/* ── LIVE PREVIEW SUMMARY ── */}
+          <div style={{
+            background: "#f9fafb",
+            border: "1px solid #e5e7eb",
+            borderRadius: "10px",
+            padding: "1rem",
+            marginTop: "0.5rem",
+            marginBottom: "1rem",
+          }}>
+            <p style={{ margin: "0 0 6px", fontSize: "11px", fontWeight: 700, color: "#9ca3af", letterSpacing: "0.06em", textTransform: "uppercase" }}>
+              Preview Summary
+            </p>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "4px 16px", fontSize: "13px", color: "#374151" }}>
+              <span>📌 {destination || "—"}</span>
+              <span>🗓 {duration || "—"} days</span>
+              <span>💰 ${price || "—"} / person</span>
+              <span>🏷 {style || "—"}</span>
+              <span>⭐ {rating} ({reviews} reviews)</span>
+              <span>👥 {groupType || "Private"}</span>
+            </div>
+            {image && (
+              <img
+                src={image}
+                alt="Preview"
+                style={{ marginTop: "10px", width: "100%", height: "140px", objectFit: "cover", borderRadius: "6px" }}
+                onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }}
+              />
+            )}
+          </div>
+
+          {/* ── ACTIONS ── */}
+          <div style={{ display: "flex", justifyContent: "flex-end", gap: "10px", marginTop: "0.5rem" }}>
             <button type="button" className="button button-outline" onClick={onClose} disabled={submitting}>
               Cancel
             </button>
             <button type="submit" className="button button-dark" disabled={submitting}>
-              {submitting ? "Saving to D1..." : isCreating ? "Create Tour" : "Save Changes"}
+              {submitting ? "Saving to D1..." : isCreating ? "✦ Create Tour" : "Save Changes"}
             </button>
           </div>
         </form>

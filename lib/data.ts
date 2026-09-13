@@ -1,10 +1,38 @@
 export const images = {
-  sigiriya:
-    "https://images.unsplash.com/photo-1612862862126-865765df2ded?fm=jpg&ixid=M3wxMjA3fDB8MHxzZWFyY2h8Nnx8c3JpbGFua2F8ZW58MHx8MHx8fDA%3D&ixlib=rb-4.1.0&q=85&w=2200",
-  train:
-    "https://images.unsplash.com/photo-1704797389166-c7dac99fc633?auto=format&fit=crop&q=85&w=1800",
-  safari:
-    "https://cdn.getyourguide.com/img/tour/9da53e394098c239de4455287e38cce94b841682e56a1279d683562dededb7c2.jpg/148.jpg",
+  sigiriya: "https://images.unsplash.com/photo-1612862862126-865765df2ded?w=1200&q=80",
+  train: "https://images.unsplash.com/photo-1704797389166-c7dac99fc633?w=1200&q=80",
+  nineArchBridge: "https://images.unsplash.com/photo-1580674285054-bed31e145f59?w=1200&q=80",
+  teaHighlands: "https://images.unsplash.com/photo-1512100356356-de1b84283e18?w=1200&q=80",
+  yalaLeopard: "https://images.unsplash.com/photo-1586861635167-e5223aadc9fe?w=1200&q=80",
+  safariWild: "https://images.unsplash.com/photo-1561731216-c3a4d99437d5?w=1200&q=80",
+  elephantHerd: "https://images.unsplash.com/photo-1557050543-4d5f4e07ef46?w=1200&q=80",
+  elephantSafari: "https://images.unsplash.com/photo-1588668214407-6ea9a6d8c272?w=1200&q=80",
+  galleLighthouse: "https://images.unsplash.com/photo-1546708973-b339540b5162?w=1200&q=80",
+  galleStreet: "https://images.unsplash.com/photo-1589182373726-e4f658ab50f0?w=1200&q=80",
+  kandyTemple: "https://images.unsplash.com/photo-1578632767115-351597cf2477?w=1200&q=80",
+  mirissaPalms: "https://images.unsplash.com/photo-1552465011-b4e21bf6e79a?w=1200&q=80",
+  mirissaBeach: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=1200&q=80",
+  polonnaruwaRuins: "https://images.unsplash.com/photo-1589308078059-be1415eab4c3?w=1200&q=80",
+  knucklesMist: "https://images.unsplash.com/photo-1544735716-392fe2489ffa?w=1200&q=80",
+  wilpattuLake: "https://images.unsplash.com/photo-1534447677768-be436bb09401?w=1200&q=80",
+  arugamBaySurf: "https://images.unsplash.com/photo-1502680390469-be75c86b636f?w=1200&q=80",
+  colomboSkyline: "https://images.unsplash.com/photo-1590523741831-ab7e8b8f9c7f?w=1200&q=80",
+  colomboStreetFood: "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=1200&q=80",
+  colomboSpices: "https://images.unsplash.com/photo-1596040033229-a9821ebd058d?w=1200&q=80",
+  ayurvedaSpa: "https://images.unsplash.com/photo-1544161515-4ab6ce6db874?w=1200&q=80",
+  bentotaLagoon: "https://images.unsplash.com/photo-1506929562872-bb421503ef21?w=1200&q=80",
+  bentotaSpa: "https://images.unsplash.com/photo-1540555700478-4be289fbecef?w=1200&q=80",
+  bentotaWellness: "https://images.unsplash.com/photo-1571003123894-1f0594d2b5d9?w=1200&q=80",
+  ellaPeakHike: "https://images.unsplash.com/photo-1544717305-2782549b5136?w=1200&q=80",
+  ellaWaterfall: "https://images.unsplash.com/photo-1432405972618-c60b0225b8f9?w=1200&q=80",
+  ellaTrailActive: "https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=1200&q=80",
+  hortonPlains: "https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?w=1200&q=80",
+  eastCoastLagoon: "https://images.unsplash.com/photo-1544551763-46a013bb70d5?w=1200&q=80",
+  grandCircuitRoad: "https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?w=1200&q=80",
+  safariJeep: "https://images.unsplash.com/photo-1516426122078-c23e76319801?w=1200&q=80",
+  sigiriyaGardens: "https://images.unsplash.com/photo-1584810359583-96fc3448beaa?w=1200&q=80",
+  yalaSavanna: "https://images.unsplash.com/photo-1589802829985-817e51171b92?w=1200&q=80",
+  sigiriyaPanoramic: "https://images.unsplash.com/photo-1580674684081-7617fbf3d745?w=1200&q=80",
 };
 
 export type Tour = {
@@ -28,7 +56,7 @@ export const tours: Tour[] = [
     slug: "island-signature-journey",
     title: "The Island Signature Journey",
     eyebrow: "Culture · Wildlife · Coast",
-    image: images.sigiriya,
+    image: images.sigiriyaPanoramic,
     destination: "Sigiriya to Mirissa",
     duration: 9,
     rating: 4.9,
@@ -58,7 +86,7 @@ export const tours: Tour[] = [
     slug: "wild-south-safari",
     title: "Wild South Safari Escape",
     eyebrow: "Wildlife · Coast",
-    image: images.safari,
+    image: images.safariWild,
     destination: "Yala & Tangalle",
     duration: 3,
     rating: 4.9,
@@ -73,7 +101,7 @@ export const tours: Tour[] = [
     slug: "ancient-kingdoms-weekender",
     title: "Ancient Kingdoms Weekender",
     eyebrow: "History · Food",
-    image: images.sigiriya,
+    image: images.polonnaruwaRuins,
     destination: "Dambulla & Sigiriya",
     duration: 2,
     rating: 4.7,
@@ -88,7 +116,7 @@ export const tours: Tour[] = [
     slug: "ella-active-escape",
     title: "Ella Active Escape",
     eyebrow: "Hiking · Nature",
-    image: images.train,
+    image: images.ellaTrailActive,
     destination: "Ella",
     duration: 3,
     rating: 4.8,
@@ -102,7 +130,7 @@ export const tours: Tour[] = [
     slug: "family-wildlife-week",
     title: "Family Wildlife Week",
     eyebrow: "Family · Wildlife",
-    image: images.safari,
+    image: images.elephantHerd,
     destination: "Udawalawe to Galle",
     duration: 7,
     rating: 4.9,
@@ -117,7 +145,7 @@ export const tours: Tour[] = [
     slug: "galle-fort-coastal",
     title: "Galle Fort & Coastal Days",
     eyebrow: "Coast · Culture",
-    image: images.sigiriya,
+    image: images.galleStreet,
     destination: "Galle & Mirissa",
     duration: 5,
     rating: 4.8,
@@ -131,7 +159,7 @@ export const tours: Tour[] = [
     slug: "knuckles-wilderness",
     title: "Knuckles Wilderness Trek",
     eyebrow: "Adventure · Nature",
-    image: images.train,
+    image: images.knucklesMist,
     destination: "Knuckles Range",
     duration: 4,
     rating: 4.7,
@@ -146,7 +174,7 @@ export const tours: Tour[] = [
     slug: "east-coast-lagoon",
     title: "East Coast Lagoon Escape",
     eyebrow: "Beach · Nature",
-    image: images.safari,
+    image: images.eastCoastLagoon,
     destination: "Pasikudah to Arugam Bay",
     duration: 6,
     rating: 4.8,
@@ -160,7 +188,7 @@ export const tours: Tour[] = [
     slug: "colombo-city-flavours",
     title: "Colombo City Flavours",
     eyebrow: "Food · Culture",
-    image: images.sigiriya,
+    image: images.colomboStreetFood,
     destination: "Colombo",
     duration: 2,
     rating: 4.6,
@@ -175,7 +203,7 @@ export const tours: Tour[] = [
     slug: "wilpattu-quiet-safari",
     title: "Wilpattu Quiet Safari",
     eyebrow: "Wildlife · Nature",
-    image: images.safari,
+    image: images.safariJeep,
     destination: "Wilpattu",
     duration: 3,
     rating: 4.9,
@@ -189,7 +217,7 @@ export const tours: Tour[] = [
     slug: "ayurveda-reset-week",
     title: "Ayurveda Reset Week",
     eyebrow: "Wellness · Coast",
-    image: images.train,
+    image: images.ayurvedaSpa,
     destination: "Bentota",
     duration: 7,
     rating: 4.8,
@@ -204,7 +232,7 @@ export const tours: Tour[] = [
     slug: "sigiriya-weekend-day",
     title: "Sigiriya Weekend Day Escape",
     eyebrow: "Culture · Photography",
-    image: images.sigiriya,
+    image: images.sigiriyaGardens,
     destination: "Sigiriya",
     duration: 1,
     rating: 4.8,
@@ -219,7 +247,7 @@ export const tours: Tour[] = [
     slug: "galle-fort-day",
     title: "Galle Fort Coastal Day",
     eyebrow: "Coast · Culture · Food",
-    image: images.safari,
+    image: images.galleLighthouse,
     destination: "Galle",
     duration: 1,
     rating: 4.7,
@@ -234,7 +262,7 @@ export const tours: Tour[] = [
     slug: "udawalawe-elephant-day",
     title: "Udawalawe Elephant Day",
     eyebrow: "Wildlife · Photography",
-    image: images.safari,
+    image: images.elephantSafari,
     destination: "Udawalawe",
     duration: 1,
     rating: 4.8,
@@ -249,7 +277,7 @@ export const tours: Tour[] = [
     slug: "yala-safari-weekend",
     title: "Yala Safari Weekend",
     eyebrow: "Wildlife · Coast",
-    image: images.safari,
+    image: images.yalaLeopard,
     destination: "Yala",
     duration: 2,
     rating: 4.9,
@@ -264,7 +292,7 @@ export const tours: Tour[] = [
     slug: "mirissa-coast-day",
     title: "Mirissa Coast Day",
     eyebrow: "Beach · Ocean",
-    image: images.safari,
+    image: images.mirissaBeach,
     destination: "Mirissa",
     duration: 1,
     rating: 4.7,
@@ -279,7 +307,7 @@ export const tours: Tour[] = [
     slug: "bentota-lagoon-weekend",
     title: "Bentota Lagoon Weekend",
     eyebrow: "Beach · Lagoon",
-    image: images.safari,
+    image: images.bentotaLagoon,
     destination: "Bentota",
     duration: 2,
     rating: 4.8,
@@ -294,7 +322,7 @@ export const tours: Tour[] = [
     slug: "ella-peak-day",
     title: "Ella Peak Day Hike",
     eyebrow: "Adventure · Hiking",
-    image: images.train,
+    image: images.ellaPeakHike,
     destination: "Ella",
     duration: 1,
     rating: 4.8,
@@ -309,7 +337,7 @@ export const tours: Tour[] = [
     slug: "ella-trail-weekend",
     title: "Ella Trail Weekend",
     eyebrow: "Adventure · Nature",
-    image: images.train,
+    image: images.ellaWaterfall,
     destination: "Ella",
     duration: 2,
     rating: 4.8,
@@ -324,7 +352,7 @@ export const tours: Tour[] = [
     slug: "horton-plains-day",
     title: "Horton Plains Day Walk",
     eyebrow: "Nature · Hiking",
-    image: images.train,
+    image: images.hortonPlains,
     destination: "Horton Plains",
     duration: 1,
     rating: 4.7,
@@ -339,7 +367,7 @@ export const tours: Tour[] = [
     slug: "tea-country-overnight",
     title: "Tea Country Overnight",
     eyebrow: "Nature · Rail",
-    image: images.train,
+    image: images.teaHighlands,
     destination: "Nuwara Eliya to Ella",
     duration: 2,
     rating: 4.8,
@@ -354,7 +382,7 @@ export const tours: Tour[] = [
     slug: "bentota-spa-day",
     title: "Bentota Spa Day",
     eyebrow: "Wellness · Coast",
-    image: images.train,
+    image: images.bentotaSpa,
     destination: "Bentota",
     duration: 1,
     rating: 4.7,
@@ -369,7 +397,7 @@ export const tours: Tour[] = [
     slug: "bentota-wellness-weekend",
     title: "Bentota Wellness Weekend",
     eyebrow: "Wellness · Spa",
-    image: images.train,
+    image: images.bentotaWellness,
     destination: "Bentota",
     duration: 2,
     rating: 4.8,
@@ -384,7 +412,7 @@ export const tours: Tour[] = [
     slug: "colombo-spice-day",
     title: "Colombo Spice & Market Day",
     eyebrow: "Food · Markets",
-    image: images.sigiriya,
+    image: images.colomboSpices,
     destination: "Colombo",
     duration: 1,
     rating: 4.6,
@@ -399,7 +427,7 @@ export const tours: Tour[] = [
     slug: "island-grand-circuit",
     title: "Island Grand Circuit",
     eyebrow: "Culture · Wildlife · Coast",
-    image: images.sigiriya,
+    image: images.grandCircuitRoad,
     destination: "Colombo to Mirissa",
     duration: 12,
     rating: 4.9,
@@ -448,54 +476,58 @@ export function tourMatchesDuration(tour: Tour, bucket: DurationBucket): boolean
 }
 
 function interestScore(tour: Tour, love: string): number {
-  const key = love.toLowerCase();
-  const haystack = `${tour.style} ${tour.eyebrow} ${tour.title} ${tour.blurb} ${tour.destination}`.toLowerCase();
+  const normLove = love.toLowerCase().trim();
+  const searchTerms = INTEREST_SYNONYMS[normLove] ?? [normLove];
+
+  const targetText = [
+    tour.style,
+    tour.eyebrow,
+    tour.title,
+    tour.destination,
+    tour.blurb,
+  ]
+    .join(" ")
+    .toLowerCase();
+
   let score = 0;
-
-  if (tour.style.toLowerCase() === key) score += 40;
-
-  const synonyms = INTEREST_SYNONYMS[key] ?? [key];
-  for (const term of synonyms) {
-    if (haystack.includes(term)) score += 16;
+  for (const term of searchTerms) {
+    if (targetText.includes(term)) {
+      if (tour.style.toLowerCase().includes(term)) {
+        score += 3;
+      } else {
+        score += 1;
+      }
+    }
   }
-
   return score;
 }
 
-/** Score and return tours that fit planner answers (duration first, then interests). */
-export function matchTours(opts: {
-  days: DurationBucket;
-  party: string;
-  loves: string[];
-  limit?: number;
-}): Tour[] {
-  const limit = opts.limit ?? 3;
-  const lovesLower = opts.loves.map((l) => l.toLowerCase());
-  const partyLower = opts.party.toLowerCase();
+export function rankToursForPlanner(
+  durationBucket: DurationBucket,
+  loveString: string,
+  limit = 2
+): Tour[] {
+  const loves = loveString
+    .split(",")
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
 
-  const inBucket = tours.filter((t) => tourMatchesDuration(t, opts.days));
-  const usingFallback = inBucket.length === 0;
-  // Strict in-bucket when any tours exist; only fall back for empty buckets (e.g. legacy).
-  const pool = usingFallback
-    ? [...tours].sort((a, b) => b.duration - a.duration)
-    : inBucket;
+  const matchingTours = tours.filter((t) => tourMatchesDuration(t, durationBucket));
+  const fallbackTours = tours.filter((t) => !tourMatchesDuration(t, durationBucket));
+
+  const pool = matchingTours.length > 0 ? matchingTours : fallbackTours;
+  const usingFallback = matchingTours.length === 0;
 
   const scored = pool
     .map((tour) => {
-      let score = tour.rating * 8;
-
-      for (const love of lovesLower) {
-        score += interestScore(tour, love);
+      let score = 0;
+      if (loves.length > 0) {
+        for (const love of loves) {
+          score += interestScore(tour, love);
+        }
+      } else {
+        score = tour.rating * 10;
       }
-
-      if (partyLower === "family") {
-        const hay = `${tour.title} ${tour.blurb} ${tour.eyebrow}`.toLowerCase();
-        if (hay.includes("family") || hay.includes("child")) score += 20;
-      }
-      if (partyLower === "solo" || partyLower === "friends") {
-        if (tour.group.toLowerCase().includes("small")) score += 8;
-      }
-      if (partyLower === "couple" && tour.group === "Private") score += 6;
 
       if (tour.badge === "Weekend" && !usingFallback) score += 10;
       if (usingFallback) score += tour.duration * 10;
@@ -504,11 +536,9 @@ export function matchTours(opts: {
     })
     .sort((a, b) => b.score - a.score);
 
-  // Never pad with out-of-bucket tours when the bucket has results.
   return scored.slice(0, Math.min(limit, scored.length)).map((s) => s.tour);
 }
 
-/** Other suitable packages for a tour's configuration (style first, then duration/rating). */
 export function getRecommendedTours(current: Tour, limit = 3): Tour[] {
   const others = tours.filter((t) => t.slug !== current.slug);
 
@@ -545,6 +575,7 @@ export type Guide = {
   initials: string;
   color: string;
   bio: string;
+  image?: string;
 };
 
 export const guides: Guide[] = [
@@ -559,6 +590,7 @@ export const guides: Guide[] = [
     languages: ["English", "Sinhala", "German"],
     initials: "KP",
     color: "#e2a66f",
+    image: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&q=80",
     bio: "I grew up between Kandy's hill country and the forests of the Cultural Triangle. My favourite journeys connect wildlife with the everyday stories of the people who live here.",
   },
   {
@@ -572,6 +604,7 @@ export const guides: Guide[] = [
     languages: ["English", "Sinhala", "French"],
     initials: "NS",
     color: "#d6bb75",
+    image: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=400&q=80",
     bio: "I design journeys around family kitchens, markets and the layered histories of our cities. Guests leave with recipes, stories and many new friends.",
   },
   {
@@ -585,6 +618,7 @@ export const guides: Guide[] = [
     languages: ["English", "Sinhala", "Tamil"],
     initials: "MJ",
     color: "#7ca28d",
+    image: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=400&q=80",
     bio: "The hills are home. I lead small groups along quiet estate paths and explain how the landscape, railway and tea culture fit together.",
   },
   {
@@ -598,6 +632,7 @@ export const guides: Guide[] = [
     languages: ["English", "Sinhala"],
     initials: "IF",
     color: "#8fb3a8",
+    image: "https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=400&q=80",
     bio: "I read tides, light and local fishing rhythms. Guests get the south coast beyond the postcard stops.",
   },
   {
@@ -611,6 +646,7 @@ export const guides: Guide[] = [
     languages: ["English", "Sinhala", "Japanese"],
     initials: "RD",
     color: "#c9a27a",
+    image: "https://images.unsplash.com/photo-1580489944761-15a19d654956?w=400&q=80",
     bio: "Temples, village kitchens and early rock climbs are my craft. I keep days paced and personal.",
   },
   {
@@ -624,6 +660,7 @@ export const guides: Guide[] = [
     languages: ["English", "Sinhala", "Tamil"],
     initials: "TB",
     color: "#9a8f6e",
+    image: "https://images.unsplash.com/photo-1492562080023-ab3db95bfbce?w=400&q=80",
     bio: "I track behaviour more than checklists. Quiet drives and patient watching make the difference.",
   },
   {
@@ -637,6 +674,7 @@ export const guides: Guide[] = [
     languages: ["English", "Sinhala"],
     initials: "AW",
     color: "#b7a08c",
+    image: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=400&q=80",
     bio: "I design routes that work for mixed ages without feeling diluted—playful stops, soft pacing, clear logistics.",
   },
   {
@@ -650,6 +688,7 @@ export const guides: Guide[] = [
     languages: ["English", "Sinhala"],
     initials: "DP",
     color: "#6f8f86",
+    image: "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=400&q=80",
     bio: "Golden-hour railways, misty tea fields and wildlife silhouettes. I plan for light first.",
   },
   {
@@ -663,6 +702,7 @@ export const guides: Guide[] = [
     languages: ["English", "Sinhala", "German"],
     initials: "SJ",
     color: "#a3b58d",
+    image: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&q=80",
     bio: "I connect guests with Ayurveda gardens, quiet coastal walks and cooks who grow what they serve.",
   },
 ];
@@ -675,15 +715,15 @@ export type Destination = {
 };
 
 export const destinations: Destination[] = [
-  { name: "Ella", copy: "Tea hills, waterfalls and mountain trails", image: images.train, count: "12 journeys" },
+  { name: "Ella", copy: "Tea hills, waterfalls and mountain trails", image: images.nineArchBridge, count: "12 journeys" },
   { name: "Sigiriya", copy: "Ancient kingdoms and forest horizons", image: images.sigiriya, count: "9 journeys" },
-  { name: "Yala", copy: "Wild encounters in the dry zone", image: images.safari, count: "7 journeys" },
-  { name: "Galle", copy: "Ramparts, lanes and Indian Ocean light", image: images.sigiriya, count: "8 journeys" },
-  { name: "Kandy", copy: "Temple city and highland gateway", image: images.train, count: "10 journeys" },
-  { name: "Mirissa", copy: "Bay mornings and slow coastal evenings", image: images.safari, count: "6 journeys" },
-  { name: "Wilpattu", copy: "Quiet lakes and classic safari country", image: images.safari, count: "5 journeys" },
-  { name: "Arugam Bay", copy: "East-coast surf and lagoon villages", image: images.train, count: "4 journeys" },
-  { name: "Colombo", copy: "Markets, kitchens and city stories", image: images.sigiriya, count: "5 journeys" },
+  { name: "Yala", copy: "Wild encounters in the dry zone", image: images.yalaSavanna, count: "7 journeys" },
+  { name: "Galle", copy: "Ramparts, lanes and Indian Ocean light", image: images.galleLighthouse, count: "8 journeys" },
+  { name: "Kandy", copy: "Temple city and highland gateway", image: images.kandyTemple, count: "10 journeys" },
+  { name: "Mirissa", copy: "Bay mornings and slow coastal evenings", image: images.mirissaPalms, count: "6 journeys" },
+  { name: "Wilpattu", copy: "Quiet lakes and classic safari country", image: images.wilpattuLake, count: "5 journeys" },
+  { name: "Arugam Bay", copy: "East-coast surf and lagoon villages", image: images.arugamBaySurf, count: "4 journeys" },
+  { name: "Colombo", copy: "Markets, kitchens and city stories", image: images.colomboSkyline, count: "5 journeys" },
 ];
 
 export const itinerary = [
@@ -710,3 +750,22 @@ export const bookings = [
   { id: "SJ-1021", guest: "James Okonkwo", tour: "East Coast Lagoon Escape", date: "16 Jul 2026", value: "$1,420", status: "Confirmed" },
   { id: "SJ-1014", guest: "Aisha Rahman", tour: "Colombo City Flavours", date: "29 Sep 2026", value: "$420", status: "Reviewing" },
 ];
+
+/**
+ * matchTours – object-arg wrapper used by the Trip Planner page.
+ * Maps { days, party, loves, limit } → rankToursForPlanner(durationBucket, loveString, limit)
+ */
+export function matchTours({
+  days,
+  party: _party,
+  loves,
+  limit = 3,
+}: {
+  days: DurationBucket;
+  party?: string;
+  loves?: string[];
+  limit?: number;
+}): Tour[] {
+  const loveString = Array.isArray(loves) ? loves.join(", ") : (loves ?? "");
+  return rankToursForPlanner(days, loveString, limit);
+}

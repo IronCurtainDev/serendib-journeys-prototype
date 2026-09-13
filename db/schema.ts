@@ -78,6 +78,7 @@ export const guides = sqliteTable("guides", {
   initials: text("initials").notNull(),
   color: text("color").notNull().default("#e2a66f"),
   bio: text("bio").notNull(),
+  image: text("image"),
   isDeleted: integer("is_deleted").notNull().default(0),
   createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
   updatedAt: text("updated_at").notNull().default(sql`CURRENT_TIMESTAMP`),
