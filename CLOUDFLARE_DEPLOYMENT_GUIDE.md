@@ -1,183 +1,241 @@
-# Cloudflare Workers, Cloudflare D1 & S3 / R2 Deployment Guide
+# How to Deploy ("Plant") Serendib Journeys in Cloudflare
 
-This guide explains how to run **Serendib Journeys** locally on Cloudflare Workers and deploy it to Cloudflare's edge network using **Cloudflare D1 (Database)** and **S3 / Cloudflare R2 (Object Storage)**.
-
----
-
-## 1. Architecture Overview
-
-- **Framework**: [vinext](https://github.com/cloudflare/vinext) (Next.js App Router on Vite + Cloudflare Workers runtime).
-- **Edge Database**: **Cloudflare D1** (Serverless SQLite database distributed across Cloudflare's edge locations) managed with [Drizzle ORM](https://orm.drizzle.team/docs/get-started/d1-new).
-- **Object Storage**:
-  - **Cloudflare R2** (Native S3-compatible bucket, zero egress fees, bound to Worker as `env.BUCKET`).
-  - **AWS S3 / S3-compatible API** (Optional external storage supported via AWS SigV4 credentials).
-- **Deployment Tool**: Cloudflare Wrangler CLI (`wrangler.json`).
+This guide walks you step-by-step through deploying this project to **Cloudflare Workers** with **Cloudflare D1 (Database)** and **Cloudflare R2 / S3 (Object Storage)**.
 
 ---
 
-## 2. Quick Start: Local Development
+## 1. Prerequisites & Account Setup
 
-### 1. Install Dependencies
-```bash
-pnpm install
-```
+1. **Cloudflare Account**: Sign up for free at [dash.cloudflare.com](https://dash.cloudflare.com/) if you haven't already.
+2. **Node.js & pnpm**: Node.js `>=22.13.0` and `pnpm` installed on your machine.
+3. **Log in to Wrangler CLI**:
+   Run the following in your terminal to authenticate your local environment with Cloudflare:
+   ```bash
+   npx wrangler login
+   ```
+   A browser window will open asking you to authorize Wrangler. Click **Allow**.
 
-### 2. Generate and Apply Local Database Migrations
-Generate SQL schema migrations using Drizzle Kit:
-```bash
-pnpm run db:generate
-```
-
-Apply migrations to your local Cloudflare D1 database:
-```bash
-pnpm run db:migrate:local
-```
-
-Seed initial sample bookings:
-```bash
-pnpm run db:seed
-```
-
-### 3. Build & Preview on Cloudflare Workers Locally
-Build the application and start the local Worker preview:
-```bash
-pnpm run build
-pnpm start
-```
-The Worker runs locally on `http://127.0.0.1:8787` with simulated D1 database and R2 bucket storage in `.wrangler/state`.
+4. **Locate your Cloudflare Account ID**:
+   - Go to [dash.cloudflare.com](https://dash.cloudflare.com/).
+   - Click on **Workers & Pages** in the left sidebar.
+   - On the right sidebar, you will see **Account ID**. Copy this value for reference.
 
 ---
 
-## 3. Production Cloudflare Deployment (Step-by-Step)
+## 2. Step 1: Create Your Cloudflare D1 Database & R2 Bucket
 
-### Step 1: Log in to Cloudflare CLI
-Authenticate Wrangler with your Cloudflare account:
-```bash
-npx wrangler login
-```
+Before deploying the code, you need to create the database and bucket instances in your Cloudflare account.
 
-### Step 2: Create a Cloudflare D1 Database
-Create your production D1 database:
+### A. Create the D1 Database
+In your terminal, run:
 ```bash
 npx wrangler d1 create serendib-d1
 ```
-The command will print output similar to:
+You will see output resembling:
 ```text
+✅ Successfully created DB 'serendib-d1'!
+
 [[d1_databases]]
 binding = "DB"
 database_name = "serendib-d1"
 database_id = "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
 ```
 
-Copy the generated `database_id` into your `wrangler.json`:
+### B. Update `wrangler.json` with your real `database_id`
+Open [`wrangler.json`](./wrangler.json) and replace `00000000-0000-4000-8000-000000000000` with the actual `database_id` from step A:
 ```json
-"d1_databases": [
-  {
-    "binding": "DB",
-    "database_name": "serendib-d1",
-    "database_id": "YOUR_ACTUAL_D1_DATABASE_ID_HERE",
-    "migrations_dir": "./drizzle"
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "serendib-journeys-prototype",
+  "compatibility_date": "2026-05-15",
+  "compatibility_flags": ["nodejs_compat"],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "serendib-d1",
+      "database_id": "YOUR_ACTUAL_D1_DATABASE_ID_HERE",
+      "migrations_dir": "./drizzle"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "BUCKET",
+      "bucket_name": "serendib-bucket"
+    }
+  ],
+  "observability": {
+    "enabled": true
   }
-]
+}
 ```
 
-### Step 3: Create a Cloudflare R2 Bucket
-Create your production object storage bucket:
+### C. Create the Cloudflare R2 Bucket
+Run:
 ```bash
 npx wrangler r2 bucket create serendib-bucket
 ```
-In `wrangler.json`, ensure your R2 bucket name matches:
-```json
-"r2_buckets": [
-  {
-    "binding": "BUCKET",
-    "bucket_name": "serendib-bucket"
-  }
-]
-```
+*(If you used a different bucket name, update `"bucket_name"` in `wrangler.json` accordingly).*
 
-### Step 4: Apply Database Migrations to Remote D1
-Run your schema migrations against the remote Cloudflare D1 database:
+---
+
+## 3. Step 2: Apply Database Migrations to Remote D1
+
+Now create the required tables (`bookings`, `inquiries`, `media_files`) in your production Cloudflare D1 database:
+
 ```bash
 pnpm run db:migrate:remote
 ```
 
-*(Optional)* Seed sample bookings to the remote database:
+*(Optional)* If you want to populate initial sample bookings into the live database, run:
 ```bash
 node scripts/seed-db.mjs --remote
 ```
 
-### Step 5: Deploy to Cloudflare Workers
-Deploy the application with a single command:
+---
+
+## 4. Step 3: Choose Your Deployment Method
+
+You can deploy ("plant") this project in Cloudflare using either **Direct CLI** or automated **GitHub Actions CI/CD**.
+
+---
+
+### Option A: Direct CLI Deployment (Fastest, Recommended)
+
+With your database and bucket created and `wrangler.json` updated, simply run:
+
 ```bash
 pnpm run deploy
 ```
-Wrangler will build your Next.js application, bundle edge assets into Cloudflare Workers with Assets, bind your D1 database and R2 bucket, and print the live URL (e.g., `https://serendib-journeys-prototype.<your-subdomain>.workers.dev`).
 
----
+This script:
+1. Builds the Next.js / Vinext application for the Cloudflare Workers edge runtime.
+2. Packages client assets into Cloudflare Workers with Assets.
+3. Automatically attaches your `DB` (D1 Database) and `BUCKET` (R2 Bucket) bindings.
+4. Uploads and deploys the Worker to Cloudflare's global edge network.
 
-## 4. Object Storage: Cloudflare R2 vs AWS S3
-
-The application includes a unified storage service in [`lib/storage.ts`](file:///home/aloka/Downloads/serendib-journeys-prototype-source/serendib-journeys-prototype/lib/storage.ts) that supports **both** Cloudflare R2 and AWS S3.
-
-### Option A: Cloudflare R2 (Recommended)
-- **Zero configuration**: Automatically bound via `"binding": "BUCKET"` in `wrangler.json`.
-- **Zero egress bandwidth fees**.
-- Sub-millisecond latency within Cloudflare Workers.
-
-### Option B: AWS S3 or R2 via S3 API
-If you prefer using an external AWS S3 bucket, set the following environment secrets in Cloudflare Workers:
-```bash
-npx wrangler secret put S3_ACCESS_KEY_ID
-npx wrangler secret put S3_SECRET_ACCESS_KEY
-npx wrangler secret put S3_BUCKET
-npx wrangler secret put S3_REGION
-# Optional: custom endpoint (for MinIO, Wasabi, or Cloudflare R2 S3 API)
-npx wrangler secret put S3_ENDPOINT
+Upon completion, Wrangler outputs your live URL:
+```text
+Uploaded serendib-journeys-prototype (X.XX sec)
+Deployed serendib-journeys-prototype triggers (X.XX sec)
+  https://serendib-journeys-prototype.<your-subdomain>.workers.dev
+Current Version ID: xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
 ```
 
 ---
 
-## 5. API Endpoints
+### Option B: Automated GitHub Actions CI/CD (Deploy on Git Push)
 
-| Method | Route | Description | Storage / DB |
-|---|---|---|---|
-| `GET` | `/api/status` | Reports connectivity of Cloudflare D1, table row counts, and active storage backend. | D1 & R2/S3 |
-| `GET` | `/api/bookings` | Returns all journey bookings (ordered newest first). | Cloudflare D1 |
-| `POST` | `/api/bookings` | Creates a new booking, generates reference `SJ-XXXX`, and stores it in D1. | Cloudflare D1 |
-| `POST` | `/api/upload` | Uploads a file (`multipart/form-data`) to the bucket and logs metadata. | S3 / R2 & D1 |
-| `GET` | `/api/upload` | Lists files stored in the bucket. | S3 / R2 |
-| `GET` | `/api/files/:key+` | Downloads or serves an object from S3 / R2 with proper `Content-Type`. | S3 / R2 |
-| `DELETE` | `/api/files/:key+` | Deletes an object from storage and removes metadata from D1. | S3 / R2 & D1 |
+This repository includes a ready-to-use GitHub Actions workflow in [`.github/workflows/deploy.yml`](./.github/workflows/deploy.yml). Every time you push to `main`, GitHub will build and deploy your project automatically.
 
----
+#### 1. Create a Cloudflare API Token
+1. Go to [Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens).
+2. Click **Create Token**.
+3. Use the **Edit Cloudflare Workers** template (or create custom with **Account -> Workers Scripts: Edit**, **Account -> D1: Edit**, and **Account -> R2 Storage: Edit**).
+4. Click **Continue to summary** -> **Create Token**.
+5. Copy the generated API Token.
 
-## 6. Admin & Testing Features
+#### 2. Add Secrets in GitHub
+1. Open your GitHub repository in your browser.
+2. Go to **Settings** -> **Secrets and variables** -> **Actions**.
+3. Click **New repository secret**:
+   - Name: `CLOUDFLARE_API_TOKEN`
+   - Secret: *(Paste the token from Step 1)*
+4. Click **New repository secret**:
+   - Name: `CLOUDFLARE_ACCOUNT_ID`
+   - Secret: *(Paste your Account ID from Cloudflare dashboard)*
 
-1. **Live Booking Form (`/booking`)**:
-   - Submitting Step 3 posts to `/api/bookings`.
-   - Records the enquiry directly into Cloudflare D1.
-   - Shows the generated booking reference code and confirmation state.
-
-2. **Admin Dashboard (`/admin`)**:
-   - Displays real-time bookings loaded from Cloudflare D1.
-   - Shows **Cloudflare D1: Connected** and **Storage: cloudflare-r2** status badges.
-   - Includes a **Storage & S3** management tab where you can upload documents/images to the bucket, view/download them, and delete them.
-
----
-
-## 7. Useful Diagnostic Commands
-
+#### 3. Push to GitHub
+Now commit your changes and push:
 ```bash
-# Check status of local or remote D1 database
-npx wrangler d1 info serendib-d1
-
-# Run SQL query on local D1 database
-node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --command "SELECT count(*) FROM bookings;"
-
-# Run SQL query on remote production D1 database
-npx wrangler d1 execute serendib-d1 --command "SELECT count(*) FROM bookings;"
-
-# List files in remote Cloudflare R2 bucket
-npx wrangler r2 object list serendib-bucket
+git add .
+git commit -m "chore: configure production database and deployment"
+git push -u origin main
 ```
+GitHub Actions will automatically trigger, build the project, apply any pending D1 migrations, and deploy the Worker to Cloudflare!
+
+---
+
+### Option C: Cloudflare Dashboard Git Integration
+
+If you prefer connecting via the Cloudflare web dashboard:
+1. Go to [dash.cloudflare.com](https://dash.cloudflare.com/) -> **Workers & Pages**.
+2. Click **Create** -> **Workers** -> **Import from Git**.
+3. Connect your GitHub account and select this repository.
+4. Set the build settings:
+   - **Build command**: `pnpm run build`
+   - **Deploy command**: `npx wrangler deploy --config dist/server/wrangler.json`
+5. Click **Save and Deploy**.
+
+---
+
+## 5. Step 4: Verify Your Live Deployment
+
+Once deployed, visit your live `https://serendib-journeys-prototype.<your-subdomain>.workers.dev` URL to verify everything is working:
+
+### 1. Check System Health & Diagnostics
+Visit `/api/status`:
+```text
+https://<your-worker-subdomain>.workers.dev/api/status
+```
+You should see:
+```json
+{
+  "status": "ok",
+  "cloudflare": {
+    "d1": {
+      "available": true,
+      "tables": ["bookings", "inquiries", "media_files", "_cf_METADATA"],
+      "status": "connected"
+    },
+    "storage": {
+      "backend": "cloudflare-r2",
+      "isNativeR2": true
+    }
+  }
+}
+```
+
+### 2. Test Booking Form
+1. Open `https://<your-worker-subdomain>.workers.dev/booking`.
+2. Select a journey, enter your details, and click **Send request**.
+3. You will receive an enquiry reference (e.g. `SJ-4821`) with confirmation: `✓ Stored in Cloudflare D1`.
+
+### 3. Test Admin Dashboard & Bucket Storage
+1. Open `https://<your-worker-subdomain>.workers.dev/admin`.
+2. Notice the top badges: **Cloudflare D1: Connected** and **Storage: cloudflare-r2**.
+3. Your newly submitted booking appears in the **Recent booking requests** table.
+4. Click on the **Storage & S3** tab in the sidebar.
+5. Click **Upload to Bucket** and select any file or image.
+6. The file is uploaded directly to your Cloudflare R2 bucket, displayed in the table, and can be viewed or downloaded via `/api/files/<key>`.
+
+---
+
+## 6. (Optional) Custom Domain Setup
+
+To point your custom domain (e.g. `journeys.yourdomain.com` or `yourdomain.com`) to this Worker:
+1. Go to **Cloudflare Dashboard** -> **Workers & Pages**.
+2. Click on `serendib-journeys-prototype`.
+3. Go to **Settings** -> **Domains & Routes**.
+4. Click **Add** -> **Custom Domain**.
+5. Enter your domain name (e.g. `journeys.yourdomain.com`).
+6. Cloudflare automatically generates the SSL certificate and points DNS records to your Worker.
+
+---
+
+## 7. Troubleshooting & FAQ
+
+- **Error: `Compatibility flag specified multiple times: nodejs_compat`**:
+  Ensure `wrangler.json` has `"compatibility_flags": ["nodejs_compat"]` and that `localBindingConfig` in `vite.config.ts` does not duplicate it. (Already resolved in this repository).
+- **Error: `no such table: bookings`**:
+  Run `pnpm run db:migrate:remote` to apply the initial schema to your production D1 instance.
+- **Error: `D1 binding DB is unavailable`**:
+  Verify that your `wrangler.json` has the correct `database_id` and that the binding name is exactly `"DB"`.
+- **Using External AWS S3 instead of Cloudflare R2**:
+  Set your AWS secrets using Wrangler:
+  ```bash
+  npx wrangler secret put S3_ACCESS_KEY_ID
+  npx wrangler secret put S3_SECRET_ACCESS_KEY
+  npx wrangler secret put S3_BUCKET
+  npx wrangler secret put S3_REGION
+  ```
+  [`lib/storage.ts`](./lib/storage.ts) will automatically detect these credentials and route object storage requests to AWS S3.
