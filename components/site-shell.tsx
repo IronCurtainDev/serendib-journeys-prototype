@@ -34,9 +34,6 @@ export function SiteHeader() {
         ))}
       </nav>
       <div className="header-actions">
-        <Link className="text-link desktop-only" href="/admin">
-          Admin demo
-        </Link>
         <Link className="button button-dark desktop-only" href="/planner">
           Plan my trip
         </Link>
@@ -56,9 +53,6 @@ export function SiteHeader() {
               {label}
             </Link>
           ))}
-          <Link href="/admin" onClick={() => setOpen(false)}>
-            Admin demo
-          </Link>
           <Link href="/planner" className="button button-dark" onClick={() => setOpen(false)} style={{ marginTop: "0.75rem" }}>
             Plan my trip
           </Link>
@@ -90,8 +84,7 @@ export function SiteFooter() {
       <div>
         <b>Plan</b>
         <Link href="/planner">Custom trip</Link>
-        <Link href="/booking">Booking demo</Link>
-        <Link href="/admin">Admin demo</Link>
+        <Link href="/booking">Book a journey</Link>
       </div>
       <div>
         <b>Talk to us</b>
@@ -110,7 +103,9 @@ export function SiteFooter() {
             CyberPilum
           </a>
         </span>
-        <span>Prototype · Dummy data</span>
+        <span>
+          Prototype · <Link href="/admin" style={{ color: "inherit", opacity: 0.5, textDecoration: "none" }}>Portal</Link>
+        </span>
       </div>
     </footer>
   );

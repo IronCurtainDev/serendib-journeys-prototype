@@ -90,11 +90,6 @@ export default function BookingPage() {
           <h1>We&apos;ll check the details.</h1>
           <p>
             Your enquiry reference is <b>{reference}</b>.
-            {dbSource === "cloudflare-d1" && (
-              <span style={{ display: "inline-block", marginLeft: "8px", padding: "2px 8px", background: "rgba(16, 185, 129, 0.15)", color: "#059669", borderRadius: "12px", fontSize: "12px", fontWeight: 600 }}>
-                ✓ Stored in Cloudflare D1
-              </span>
-            )}
             <br />
             A local trip designer will confirm guide, transport and stay
             availability within one business day.
@@ -106,9 +101,14 @@ export default function BookingPage() {
               {total.toLocaleString()}
             </p>
           </div>
-          <Link className="button button-dark" href="/admin">
-            View in Admin Dashboard
-          </Link>
+          <div className="form-actions" style={{ justifyContent: "center", gap: "12px", marginTop: "1.5rem" }}>
+            <Link className="button button-dark" href="/tours">
+              Explore more journeys
+            </Link>
+            <Link className="button button-outline" href="/">
+              Return to home
+            </Link>
+          </div>
         </section>
       </main>
     );
