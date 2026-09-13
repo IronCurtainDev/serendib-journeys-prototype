@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { integer, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 /**
  * Bookings table: stores journey reservations and availability requests
@@ -20,6 +20,65 @@ export const bookings = sqliteTable("bookings", {
   totalPrice: integer("total_price").notNull().default(0),
   status: text("status").notNull().default("New request"),
   notes: text("notes"),
+  createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
+  updatedAt: text("updated_at").notNull().default(sql`CURRENT_TIMESTAMP`),
+});
+
+/**
+ * Tours table: stores travel packages and itineraries
+ */
+export const tours = sqliteTable("tours", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  slug: text("slug").notNull().unique(),
+  title: text("title").notNull(),
+  eyebrow: text("eyebrow").notNull(),
+  image: text("image").notNull(),
+  destination: text("destination").notNull(),
+  duration: integer("duration").notNull(),
+  rating: real("rating").notNull().default(4.8),
+  reviews: integer("reviews").notNull().default(50),
+  price: integer("price").notNull(),
+  style: text("style").notNull(),
+  groupType: text("group_type").notNull().default("Private"),
+  badge: text("badge"),
+  blurb: text("blurb").notNull(),
+  isDeleted: integer("is_deleted").notNull().default(0),
+  createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
+  updatedAt: text("updated_at").notNull().default(sql`CURRENT_TIMESTAMP`),
+});
+
+/**
+ * Destinations table: regions, cities, and national parks
+ */
+export const destinations = sqliteTable("destinations", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  slug: text("slug").notNull().unique(),
+  name: text("name").notNull(),
+  copy: text("copy").notNull(),
+  image: text("image").notNull(),
+  count: text("count").notNull().default("5 journeys"),
+  isDeleted: integer("is_deleted").notNull().default(0),
+  createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
+  updatedAt: text("updated_at").notNull().default(sql`CURRENT_TIMESTAMP`),
+});
+
+/**
+ * Guides table: local guides and specialists
+ */
+export const guides = sqliteTable("guides", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  slug: text("slug").notNull().unique(),
+  name: text("name").notNull(),
+  role: text("role").notNull(),
+  base: text("base").notNull(),
+  rating: real("rating").notNull().default(4.9),
+  reviews: integer("reviews").notNull().default(100),
+  years: integer("years").notNull().default(8),
+  languages: text("languages").notNull().default('["English", "Sinhala"]'),
+  initials: text("initials").notNull(),
+  color: text("color").notNull().default("#e2a66f"),
+  bio: text("bio").notNull(),
+  isDeleted: integer("is_deleted").notNull().default(0),
   createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
   updatedAt: text("updated_at").notNull().default(sql`CURRENT_TIMESTAMP`),
 });
@@ -55,6 +114,15 @@ export const mediaFiles = sqliteTable("media_files", {
 
 export type Booking = typeof bookings.$inferSelect;
 export type NewBooking = typeof bookings.$inferInsert;
+
+export type Tour = typeof tours.$inferSelect;
+export type NewTour = typeof tours.$inferInsert;
+
+export type Destination = typeof destinations.$inferSelect;
+export type NewDestination = typeof destinations.$inferInsert;
+
+export type Guide = typeof guides.$inferSelect;
+export type NewGuide = typeof guides.$inferInsert;
 
 export type Inquiry = typeof inquiries.$inferSelect;
 export type NewInquiry = typeof inquiries.$inferInsert;

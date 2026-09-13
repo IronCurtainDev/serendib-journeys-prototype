@@ -1,17 +1,29 @@
 "use client";
 
-import { use } from "react";
+import { use, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "@/components/ui/link";
 import { ArrowRight, Check, MapPin, Star } from "lucide-react";
 import { RelatedToursList } from "@/components/related-tours-list";
-import { guides } from "@/lib/data";
+import { guides, type Guide } from "@/lib/data";
 
 export default function GuidePage({ params }: { params?: Promise<{ slug: string }> | { slug: string } }) {
   const routerParams = useParams() as { slug?: string };
   const unwrappedParams = params ? (typeof (params as any)?.then === "function" ? use(params) : (params as { slug: string })) : null;
   const slug = unwrappedParams?.slug || routerParams?.slug || guides[0].slug;
-  const guide = guides.find((g) => g.slug === slug) ?? guides[0];
+  const [guide, setGuide] = useState<Guide>(() => guides.find((g) => g.slug === slug) ?? guides[0]);
+
+  useEffect(() => {
+    fetch(`/api/guides?slug=${encodeURIComponent(slug)}`)
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.guide) {
+          setGuide(data.guide);
+        }
+      })
+      .catch((err) => console.warn("Failed to fetch live guide:", err));
+  }, [slug]);
+
   const firstName = guide.name.split(" ")[0];
 
   return (

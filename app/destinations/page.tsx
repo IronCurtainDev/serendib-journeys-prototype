@@ -2,14 +2,27 @@
 
 import Link from "@/components/ui/link";
 import { ArrowRight } from "lucide-react";
-import { useState } from "react";
-import { destinations } from "@/lib/data";
+import { useEffect, useState } from "react";
+import { destinations as defaultDestinations, type Destination } from "@/lib/data";
 import { ListPagination } from "@/components/list-pagination";
 import { PAGE_SIZES, paginate } from "@/lib/paginate";
 
 export default function Destinations() {
   const [page, setPage] = useState(1);
-  const pageItems = paginate(destinations, page, PAGE_SIZES.destinations);
+  const [items, setItems] = useState<Destination[]>(defaultDestinations);
+
+  useEffect(() => {
+    fetch("/api/destinations")
+      .then((res) => res.json())
+      .then((data) => {
+        if (Array.isArray(data.destinations) && data.destinations.length > 0) {
+          setItems(data.destinations);
+        }
+      })
+      .catch((err) => console.warn("Failed to fetch live destinations:", err));
+  }, []);
+
+  const pageItems = paginate(items, page, PAGE_SIZES.destinations);
 
   return (
     <main>
@@ -25,7 +38,7 @@ export default function Destinations() {
       <section className="content-wrap">
         <div className="results-head">
           <span>
-            <b>{destinations.length}</b> destinations
+            <b>{items.length}</b> destinations
           </span>
         </div>
         <div className="destinations-grid">
@@ -44,7 +57,7 @@ export default function Destinations() {
         </div>
         <ListPagination
           page={page}
-          totalItems={destinations.length}
+          totalItems={items.length}
           pageSize={PAGE_SIZES.destinations}
           onPageChange={setPage}
           label="destinations"

@@ -1,4 +1,4 @@
-import { desc } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { bookings, getDb, isDbAvailable } from "@/db";
 import { bookings as defaultBookings } from "@/lib/data";
 
@@ -135,5 +135,63 @@ export async function POST(request: Request) {
       { error: error instanceof Error ? error.message : "Failed to record booking" },
       { status: 500 }
     );
+  }
+}
+
+export async function PATCH(request: Request) {
+  try {
+    if (!isDbAvailable()) {
+      return Response.json({ error: "Database not connected" }, { status: 503 });
+    }
+
+    const body = await request.json() as { reference?: string; id?: number; status?: string; notes?: string };
+    if (!body.reference && !body.id) {
+      return Response.json({ error: "Booking ID or reference is required." }, { status: 400 });
+    }
+
+    const db = getDb();
+    const condition = body.reference ? eq(bookings.reference, body.reference) : eq(bookings.id, body.id!);
+
+    const updateData: Record<string, any> = {
+      updatedAt: new Date().toISOString(),
+    };
+    if (body.status !== undefined) updateData.status = body.status;
+    if (body.notes !== undefined) updateData.notes = body.notes;
+
+    const [updated] = await db
+      .update(bookings)
+      .set(updateData)
+      .where(condition)
+      .returning();
+
+    return Response.json({ success: true, booking: updated, source: "cloudflare-d1" });
+  } catch (error) {
+    console.error("Failed to update booking:", error);
+    return Response.json({ error: String(error) }, { status: 500 });
+  }
+}
+
+export async function DELETE(request: Request) {
+  try {
+    if (!isDbAvailable()) {
+      return Response.json({ error: "Database not connected" }, { status: 503 });
+    }
+
+    const { searchParams } = new URL(request.url);
+    const reference = searchParams.get("reference");
+    const id = searchParams.get("id");
+
+    if (!reference && !id) {
+      return Response.json({ error: "Booking ID or reference is required." }, { status: 400 });
+    }
+
+    const db = getDb();
+    const condition = reference ? eq(bookings.reference, reference) : eq(bookings.id, Number(id));
+
+    await db.delete(bookings).where(condition);
+    return Response.json({ success: true, source: "cloudflare-d1" });
+  } catch (error) {
+    console.error("Failed to delete booking:", error);
+    return Response.json({ error: String(error) }, { status: 500 });
   }
 }

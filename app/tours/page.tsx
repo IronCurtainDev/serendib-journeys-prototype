@@ -20,13 +20,25 @@ export default function ToursPage() {
   const [active, setActive] = useState("All journeys");
   const [sort, setSort] = useState("recommended");
   const [page, setPage] = useState(1);
+  const [items, setItems] = useState(tours);
+
+  useEffect(() => {
+    fetch("/api/tours")
+      .then((res) => res.json())
+      .then((data) => {
+        if (Array.isArray(data.tours) && data.tours.length > 0) {
+          setItems(data.tours);
+        }
+      })
+      .catch((err) => console.warn("Failed to load live tours:", err));
+  }, []);
 
   const filtered = useMemo(() => {
-    const list = active === "All journeys" ? tours : tours.filter((t) => t.style === active);
+    const list = active === "All journeys" ? items : items.filter((t) => t.style === active);
     return [...list].sort((a, b) =>
       sort === "price" ? a.price - b.price : sort === "duration" ? a.duration - b.duration : b.rating - a.rating
     );
-  }, [active, sort]);
+  }, [active, sort, items]);
 
   useEffect(() => {
     setPage(1);

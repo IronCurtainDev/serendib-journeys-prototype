@@ -2,14 +2,27 @@
 
 import Link from "@/components/ui/link";
 import { ArrowRight, MapPin, Star } from "lucide-react";
-import { useState } from "react";
-import { guides } from "@/lib/data";
+import { useEffect, useState } from "react";
+import { guides as defaultGuides, type Guide } from "@/lib/data";
 import { ListPagination } from "@/components/list-pagination";
 import { PAGE_SIZES, paginate } from "@/lib/paginate";
 
 export default function Guides() {
   const [page, setPage] = useState(1);
-  const pageItems = paginate(guides, page, PAGE_SIZES.guides);
+  const [items, setItems] = useState<Guide[]>(defaultGuides);
+
+  useEffect(() => {
+    fetch("/api/guides")
+      .then((res) => res.json())
+      .then((data) => {
+        if (Array.isArray(data.guides) && data.guides.length > 0) {
+          setItems(data.guides);
+        }
+      })
+      .catch((err) => console.warn("Failed to fetch live guides:", err));
+  }, []);
+
+  const pageItems = paginate(items, page, PAGE_SIZES.guides);
 
   return (
     <main>
@@ -25,7 +38,7 @@ export default function Guides() {
       <section className="content-wrap">
         <div className="results-head">
           <span>
-            <b>{guides.length}</b> guides
+            <b>{items.length}</b> guides
           </span>
         </div>
         <div className="guide-grid">
@@ -60,7 +73,7 @@ export default function Guides() {
         </div>
         <ListPagination
           page={page}
-          totalItems={guides.length}
+          totalItems={items.length}
           pageSize={PAGE_SIZES.guides}
           onPageChange={setPage}
           label="guides"

@@ -2,10 +2,33 @@
 
 import Link from "@/components/ui/link";
 import { ArrowRight, Binoculars, Landmark, Leaf, ShieldCheck, Sparkles, Star, Waves } from "lucide-react";
-import { guides, images, tours } from "@/lib/data";
+import { useEffect, useState } from "react";
+import { guides as defaultGuides, images, tours as defaultTours, type Tour, type Guide } from "@/lib/data";
 import { TourCard } from "@/components/tour-card";
 
 export default function Home() {
+  const [liveTours, setLiveTours] = useState<Tour[]>(defaultTours);
+  const [liveGuides, setLiveGuides] = useState<Guide[]>(defaultGuides);
+
+  useEffect(() => {
+    fetch("/api/tours")
+      .then((res) => res.json())
+      .then((data) => {
+        if (Array.isArray(data.tours) && data.tours.length > 0) {
+          setLiveTours(data.tours);
+        }
+      })
+      .catch((err) => console.warn("Failed to load live tours:", err));
+
+    fetch("/api/guides")
+      .then((res) => res.json())
+      .then((data) => {
+        if (Array.isArray(data.guides) && data.guides.length > 0) {
+          setLiveGuides(data.guides);
+        }
+      })
+      .catch((err) => console.warn("Failed to load live guides:", err));
+  }, []);
   return (
     <main>
       <section className="hero">
@@ -91,7 +114,7 @@ export default function Home() {
           </Link>
         </div>
         <div className="tour-grid">
-          {tours.slice(0, 3).map((tour) => (
+          {liveTours.slice(0, 3).map((tour) => (
             <TourCard key={tour.slug} tour={tour} />
           ))}
         </div>
@@ -171,7 +194,7 @@ export default function Home() {
           </div>
         </div>
         <div className="guide-row">
-          {guides.slice(0, 3).map((g) => (
+          {liveGuides.slice(0, 3).map((g) => (
             <Link href={`/guides/${g.slug}`} className="guide-mini" key={g.slug}>
               <div className="avatar large" style={{ background: g.color }}>
                 {g.initials}

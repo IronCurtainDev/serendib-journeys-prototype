@@ -1,6 +1,6 @@
 "use client";
 
-import { use } from "react";
+import { use, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "@/components/ui/link";
 import {
@@ -26,7 +26,18 @@ export default function TourDetail({ params }: { params?: Promise<{ slug: string
   const routerParams = useParams() as { slug?: string };
   const unwrappedParams = params ? (typeof (params as any)?.then === "function" ? use(params) : (params as { slug: string })) : null;
   const slug = unwrappedParams?.slug || routerParams?.slug || tours[0].slug;
-  const tour = tours.find((t) => t.slug === slug) ?? tours[0];
+  const [tour, setTour] = useState(() => tours.find((t) => t.slug === slug) ?? tours[0]);
+
+  useEffect(() => {
+    fetch(`/api/tours?slug=${encodeURIComponent(slug)}`)
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.tour) {
+          setTour(data.tour);
+        }
+      })
+      .catch((err) => console.warn("Failed to fetch live tour:", err));
+  }, [slug]);
   const guide = guides[0];
   const recommended = getRecommendedTours(tour, 3);
   const firstName = guide.name.split(" ")[0];
