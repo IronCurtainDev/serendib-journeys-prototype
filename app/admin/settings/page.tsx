@@ -96,7 +96,7 @@ export default function AdminSettingsPage() {
           <ShieldCheck size={18} color="#059669" />
           <b>Available REST API Endpoints</b>
         </div>
-        <ul style={{ margin: 0, paddingLeft: "1.25rem", fontSize: "13px", color: "#4b5563", display: "grid", gridTemplateColumns: "1fr 1fr", gap: "6px" }}>
+        <ul className="admin-settings-api-list" style={{ margin: 0, paddingLeft: "1.25rem", fontSize: "13px", color: "#4b5563" }}>
           <li><code>GET /api/tours</code> - Public active tours</li>
           <li><code>POST /api/tours</code> - Create new tour</li>
           <li><code>PUT /api/tours</code> - Edit existing tour</li>

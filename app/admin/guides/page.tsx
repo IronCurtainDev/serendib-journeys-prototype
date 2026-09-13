@@ -201,92 +201,94 @@ export default function AdminGuidesPage() {
         </div>
       </div>
 
-      <table className="booking-table">
-        <thead>
-          <tr>
-            <th>Guide</th>
-            <th>Role & Base</th>
-            <th>Experience</th>
-            <th>Rating</th>
-            <th>Status</th>
-            <th style={{ textAlign: "right" }}>Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          {paged.length === 0 ? (
+      <div className="booking-table-wrap">
+        <table className="booking-table">
+          <thead>
             <tr>
-              <td colSpan={6} style={{ textAlign: "center", padding: "2rem", color: "#6b7280" }}>
-                {loading ? "Loading guides from D1..." : "No guides matching filter."}
-              </td>
+              <th>Guide</th>
+              <th>Role &amp; Base</th>
+              <th>Experience</th>
+              <th>Rating</th>
+              <th>Status</th>
+              <th style={{ textAlign: "right" }}>Actions</th>
             </tr>
-          ) : (
-            paged.map((g) => (
-              <tr key={g.id} style={{ opacity: g.isDeleted === 1 ? 0.65 : 1 }}>
-                <td>
-                  <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                    <img
-                      src={g.image}
-                      alt={g.name}
-                      className="admin-thumb"
-                      style={{ borderRadius: "50%" }}
-                      onError={(e) => {
-                        (e.target as HTMLImageElement).src =
-                          "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=300&q=80";
-                      }}
-                    />
-                    <div>
-                      <b>{g.name}</b>
-                      <br />
-                      <small style={{ color: "#6b7280" }}>/{g.slug}</small>
-                    </div>
-                  </div>
-                </td>
-                <td>
-                  {g.role}
-                  <br />
-                  <small style={{ color: "#6b7280" }}>{g.base}</small>
-                </td>
-                <td>{g.years} yrs exp</td>
-                <td>
-                  ★ {g.rating} ({g.reviews})
-                </td>
-                <td>
-                  <span className={`status ${g.isDeleted === 1 ? "archived" : "active"}`}>
-                    {g.isDeleted === 1 ? "Archived" : "Active / Live"}
-                  </span>
-                </td>
-                <td>
-                  <div style={{ display: "flex", gap: "6px", justifyContent: "flex-end" }}>
-                    {g.isDeleted === 0 && (
-                      <Link href={`/guides/${g.slug}`} target="_blank" className="admin-action-btn" title="View Guide profile">
-                        <ExternalLink size={13} /> View
-                      </Link>
-                    )}
-                    <button className="admin-action-btn edit" onClick={() => setEditingGuide(g)} title="Edit Guide">
-                      <Pencil size={13} /> Edit
-                    </button>
-                    <button
-                      className={`admin-action-btn ${g.isDeleted === 1 ? "restore" : "delete"}`}
-                      onClick={() => handleSoftDelete(g)}
-                      title={g.isDeleted === 1 ? "Restore Guide" : "Soft Delete Guide"}
-                    >
-                      {g.isDeleted === 1 ? (
-                        <>
-                          <RotateCcw size={13} /> Restore
-                        </>
-                      ) : (
-                        <>
-                          <Trash2 size={13} /> Soft Delete
-                        </>
-                      )}
-                    </button>
-                  </div>
+          </thead>
+          <tbody>
+            {paged.length === 0 ? (
+              <tr>
+                <td colSpan={6} style={{ textAlign: "center", padding: "2rem", color: "#6b7280" }}>
+                  {loading ? "Loading guides from D1..." : "No guides matching filter."}
                 </td>
               </tr>
-            ))
-          )}
-        </tbody>
-      </table>
+            ) : (
+              paged.map((g) => (
+                <tr key={g.id} style={{ opacity: g.isDeleted === 1 ? 0.65 : 1 }}>
+                  <td>
+                    <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                      <img
+                        src={g.image}
+                        alt={g.name}
+                        className="admin-thumb"
+                        style={{ borderRadius: "50%" }}
+                        onError={(e) => {
+                          (e.target as HTMLImageElement).src =
+                            "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=300&q=80";
+                        }}
+                      />
+                      <div>
+                        <b>{g.name}</b>
+                        <br />
+                        <small style={{ color: "#6b7280" }}>/{g.slug}</small>
+                      </div>
+                    </div>
+                  </td>
+                  <td>
+                    {g.role}
+                    <br />
+                    <small style={{ color: "#6b7280" }}>{g.base}</small>
+                  </td>
+                  <td>{g.years} yrs exp</td>
+                  <td>
+                    ★ {g.rating} ({g.reviews})
+                  </td>
+                  <td>
+                    <span className={`status ${g.isDeleted === 1 ? "archived" : "active"}`}>
+                      {g.isDeleted === 1 ? "Archived" : "Active / Live"}
+                    </span>
+                  </td>
+                  <td>
+                    <div style={{ display: "flex", gap: "6px", justifyContent: "flex-end" }}>
+                      {g.isDeleted === 0 && (
+                        <Link href={`/guides/${g.slug}`} target="_blank" className="admin-action-btn" title="View Guide profile">
+                          <ExternalLink size={13} /> View
+                        </Link>
+                      )}
+                      <button className="admin-action-btn edit" onClick={() => setEditingGuide(g)} title="Edit Guide">
+                        <Pencil size={13} /> Edit
+                      </button>
+                      <button
+                        className={`admin-action-btn ${g.isDeleted === 1 ? "restore" : "delete"}`}
+                        onClick={() => handleSoftDelete(g)}
+                        title={g.isDeleted === 1 ? "Restore Guide" : "Soft Delete Guide"}
+                      >
+                        {g.isDeleted === 1 ? (
+                          <>
+                            <RotateCcw size={13} /> Restore
+                          </>
+                        ) : (
+                          <>
+                            <Trash2 size={13} /> Soft Delete
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
 
       <ListPagination
         page={page}

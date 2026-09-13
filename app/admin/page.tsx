@@ -124,42 +124,44 @@ export default function AdminOverviewPage() {
               Manage all ({bookings.length})
             </Link>
           </div>
-          <table className="booking-table">
-            <thead>
-              <tr>
-                <th>Reference</th>
-                <th>Traveller</th>
-                <th>Journey</th>
-                <th>Start</th>
-                <th>Value</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {pageItems.length === 0 ? (
+          <div className="booking-table-wrap">
+            <table className="booking-table">
+              <thead>
                 <tr>
-                  <td colSpan={6} style={{ textAlign: "center", padding: "2rem", color: "#666" }}>
-                    {loading ? "Loading live database records..." : "No bookings recorded yet."}
-                  </td>
+                  <th>Reference</th>
+                  <th>Traveller</th>
+                  <th>Journey</th>
+                  <th>Start</th>
+                  <th>Value</th>
+                  <th>Status</th>
                 </tr>
-              ) : (
-                pageItems.map((b) => (
-                  <tr key={b.reference}>
-                    <td>
-                      <b>{b.reference}</b>
-                    </td>
-                    <td>{b.guest}</td>
-                    <td>{b.tour}</td>
-                    <td>{b.date}</td>
-                    <td>{b.value}</td>
-                    <td>
-                      <span className={`status ${statusClass(b.status)}`}>{b.status}</span>
+              </thead>
+              <tbody>
+                {pageItems.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} style={{ textAlign: "center", padding: "2rem", color: "#666" }}>
+                      {loading ? "Loading live database records..." : "No bookings recorded yet."}
                     </td>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+                ) : (
+                  pageItems.map((b) => (
+                    <tr key={b.reference}>
+                      <td>
+                        <b>{b.reference}</b>
+                      </td>
+                      <td>{b.guest}</td>
+                      <td>{b.tour}</td>
+                      <td>{b.date}</td>
+                      <td>{b.value}</td>
+                      <td>
+                        <span className={`status ${statusClass(b.status)}`}>{b.status}</span>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
           <ListPagination
             page={page}
             totalItems={bookings.length}

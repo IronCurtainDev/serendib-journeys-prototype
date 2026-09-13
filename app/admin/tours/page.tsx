@@ -120,40 +120,42 @@ export default function AdminToursPage() {
           <button className={filter==="archived"?"active":""} onClick={() => setFilter("archived")}>Archived ({archivedCount})</button>
         </div>
       </div>
-      <table className="booking-table">
-        <thead><tr><th>Tour</th><th>Destination</th><th>Duration</th><th>Price</th><th>Gallery</th><th>Status</th><th style={{ textAlign:"right" }}>Actions</th></tr></thead>
-        <tbody>
-          {paged.length===0 ? (
-            <tr><td colSpan={7} style={{ textAlign:"center", padding:"2.5rem", color:"#6b7280" }}>{loading?"Loading from D1...":"No tours found."}</td></tr>
-          ) : paged.map(tour => {
-            const galleryCount = parseJsonArr((tour as any).gallery).length;
-            return (
-              <tr key={tour.id} style={{ opacity: tour.isDeleted===1?0.65:1 }}>
-                <td>
-                  <div style={{ display:"flex", alignItems:"center", gap:"10px" }}>
-                    <img src={tour.image} alt={tour.title} className="admin-thumb" onError={e => { (e.target as HTMLImageElement).src="https://images.unsplash.com/photo-1578632767115-351597cf2477?w=300&q=80"; }}/>
-                    <div><b>{tour.title}</b><br/><small style={{ color:"#6b7280" }}>/{tour.slug}{tour.badge?` · 🏷 ${tour.badge}`:""}</small></div>
-                  </div>
-                </td>
-                <td>{tour.destination}</td>
-                <td>{tour.duration} days</td>
-                <td><b>${tour.price.toLocaleString()}</b></td>
-                <td><span style={{ display:"flex", alignItems:"center", gap:"4px", color: galleryCount>0?"#059669":"#9ca3af", fontSize:"13px" }}><Images size={13}/>{galleryCount>0?`${galleryCount+1} photos`:"Hero only"}</span></td>
-                <td><span className={`status ${tour.isDeleted===1?"archived":"active"}`}>{tour.isDeleted===1?"Archived":"Active"}</span></td>
-                <td>
-                  <div style={{ display:"flex", gap:"6px", justifyContent:"flex-end" }}>
-                    {tour.isDeleted===0 && <Link href={`/tours/${tour.slug}`} target="_blank" className="admin-action-btn"><ExternalLink size={13}/> View</Link>}
-                    <button className="admin-action-btn edit" onClick={() => setEditingTour(tour)}><Pencil size={13}/> Edit</button>
-                    <button className={`admin-action-btn ${tour.isDeleted===1?"restore":"delete"}`} onClick={() => handleSoftDelete(tour)}>
-                      {tour.isDeleted===1?<><RotateCcw size={13}/> Restore</>:<><Trash2 size={13}/> Delete</>}
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+      <div className="booking-table-wrap">
+        <table className="booking-table">
+          <thead><tr><th>Tour</th><th>Destination</th><th>Duration</th><th>Price</th><th>Gallery</th><th>Status</th><th style={{ textAlign:"right" }}>Actions</th></tr></thead>
+          <tbody>
+            {paged.length===0 ? (
+              <tr><td colSpan={7} style={{ textAlign:"center", padding:"2.5rem", color:"#6b7280" }}>{loading?"Loading from D1...":"No tours found."}</td></tr>
+            ) : paged.map(tour => {
+              const galleryCount = parseJsonArr((tour as any).gallery).length;
+              return (
+                <tr key={tour.id} style={{ opacity: tour.isDeleted===1?0.65:1 }}>
+                  <td>
+                    <div style={{ display:"flex", alignItems:"center", gap:"10px" }}>
+                      <img src={tour.image} alt={tour.title} className="admin-thumb" onError={e => { (e.target as HTMLImageElement).src="https://images.unsplash.com/photo-1578632767115-351597cf2477?w=300&q=80"; }}/>
+                      <div><b>{tour.title}</b><br/><small style={{ color:"#6b7280" }}>/{tour.slug}{tour.badge?` · 🏷 ${tour.badge}`:""}</small></div>
+                    </div>
+                  </td>
+                  <td>{tour.destination}</td>
+                  <td>{tour.duration} days</td>
+                  <td><b>${tour.price.toLocaleString()}</b></td>
+                  <td><span style={{ display:"flex", alignItems:"center", gap:"4px", color: galleryCount>0?"#059669":"#9ca3af", fontSize:"13px" }}><Images size={13}/>{galleryCount>0?`${galleryCount+1} photos`:"Hero only"}</span></td>
+                  <td><span className={`status ${tour.isDeleted===1?"archived":"active"}`}>{tour.isDeleted===1?"Archived":"Active"}</span></td>
+                  <td>
+                    <div style={{ display:"flex", gap:"6px", justifyContent:"flex-end" }}>
+                      {tour.isDeleted===0 && <Link href={`/tours/${tour.slug}`} target="_blank" className="admin-action-btn"><ExternalLink size={13}/> View</Link>}
+                      <button className="admin-action-btn edit" onClick={() => setEditingTour(tour)}><Pencil size={13}/> Edit</button>
+                      <button className={`admin-action-btn ${tour.isDeleted===1?"restore":"delete"}`} onClick={() => handleSoftDelete(tour)}>
+                        {tour.isDeleted===1?<><RotateCcw size={13}/> Restore</>:<><Trash2 size={13}/> Delete</>}
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
       <ListPagination page={page} totalItems={filtered.length} pageSize={PAGE_SIZES.adminTable} onPageChange={setPage} label="tours"/>
       {(isCreating || editingTour) && (
         <TourModal tour={editingTour} isCreating={isCreating} submitting={submitting} destinations={destinations}

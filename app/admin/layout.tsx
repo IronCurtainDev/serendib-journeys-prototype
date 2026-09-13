@@ -15,6 +15,7 @@ import {
   RefreshCw,
   Settings,
   Users,
+  X,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 
@@ -42,6 +43,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const pathname = usePathname();
   const [dbStatus, setDbStatus] = useState<{ d1Connected: boolean; storageBackend: string } | null>(null);
   const [loading, setLoading] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   async function checkStatus() {
     setLoading(true);
@@ -63,13 +65,99 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     checkStatus();
   }, []);
 
+  useEffect(() => {
+    setMobileMenuOpen(false);
+  }, [pathname]);
+
   return (
     <main className="admin-shell">
-      <aside className="admin-sidebar">
+      <aside className={`admin-sidebar ${mobileMenuOpen ? "mobile-open" : ""}`}>
         <div className="admin-mobile-top">
-          <b>Serendib Admin</b>
-          <Menu />
+          <Link
+            href="/admin"
+            style={{
+              textDecoration: "none",
+              color: "#fff",
+              display: "flex",
+              alignItems: "center",
+              gap: "8px",
+            }}
+          >
+            <span
+              className="brand-mark"
+              style={{
+                width: "28px",
+                height: "28px",
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+                background: "rgba(255,255,255,0.12)",
+                borderRadius: "6px",
+              }}
+            >
+              <Compass size={17} />
+            </span>
+            <span style={{ fontSize: "14px", fontWeight: 700, letterSpacing: "0.02em" }}>
+              SERENDIB <b style={{ color: "var(--gold-soft, #fcd34d)" }}>ADMIN</b>
+            </span>
+          </Link>
+
+          <button
+            onClick={() => setMobileMenuOpen((prev) => !prev)}
+            aria-label="Toggle navigation menu"
+            style={{
+              background: "rgba(255, 255, 255, 0.1)",
+              border: "1px solid rgba(255, 255, 255, 0.15)",
+              color: "#fff",
+              cursor: "pointer",
+              padding: "6px 10px",
+              display: "flex",
+              alignItems: "center",
+              gap: "6px",
+              borderRadius: "8px",
+              fontSize: "12px",
+              fontWeight: 600,
+            }}
+          >
+            {mobileMenuOpen ? <X size={18} /> : <Menu size={18} />}
+            <span>{mobileMenuOpen ? "Close" : "Menu"}</span>
+          </button>
         </div>
+
+        {/* Mobile Navigation Drawer */}
+        {mobileMenuOpen && (
+          <nav className="admin-mobile-nav">
+            {nav.map(([Icon, label, href]) => {
+              const isActive = pathname === href || (href !== "/admin" && pathname.startsWith(href));
+              return (
+                <Link
+                  key={href}
+                  href={href}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={`admin-mobile-nav-link ${isActive ? "active" : ""}`}
+                >
+                  <Icon size={18} />
+                  <span>{label}</span>
+                  {isActive && (
+                    <span
+                      style={{
+                        marginLeft: "auto",
+                        fontSize: "10px",
+                        background: "rgba(255,255,255,0.2)",
+                        padding: "2px 6px",
+                        borderRadius: "4px",
+                        fontWeight: 700,
+                      }}
+                    >
+                      Active
+                    </span>
+                  )}
+                </Link>
+              );
+            })}
+          </nav>
+        )}
+
         <Link className="brand" href="/">
           <span className="brand-mark">
             <Compass size={19} />

@@ -2820,7 +2820,9 @@ h3 {
   .admin-sidebar {
     height: auto;
     position: relative;
-    padding: 0.8rem 1rem;
+    padding: 0.85rem 1rem;
+    background: var(--forest-2);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   }
   .admin-sidebar > .brand,
   .admin-nav { display: none; }
@@ -2829,12 +2831,50 @@ h3 {
     align-items: center;
     justify-content: space-between;
   }
-  .admin-main { padding: 1.15rem; }
+  .admin-mobile-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    margin-top: 0.85rem;
+    padding-top: 0.85rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    animation: fadeInDown 0.2s ease-out;
+  }
+  .admin-mobile-nav-link {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.7rem 0.85rem;
+    border-radius: 8px;
+    color: #adc0b9;
+    text-decoration: none;
+    font-size: 0.92rem;
+    font-weight: 550;
+    font-family: var(--font-outfit);
+    transition: all 0.15s ease;
+  }
+  .admin-mobile-nav-link:hover,
+  .admin-mobile-nav-link.active {
+    background: rgba(255, 255, 255, 0.12);
+    color: #fff;
+  }
+  .admin-main { padding: 0.85rem 0.75rem; }
+  .admin-top {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 1.25rem;
+  }
+  .admin-top > div:first-child {
+    width: 100%;
+  }
+  .admin-user {
+    width: 100%;
+    justify-content: space-between;
+    padding-top: 10px;
+    border-top: 1px solid #e5e7eb;
+  }
   .stat-grid { grid-template-columns: 1fr 1fr; }
-  .booking-table th:nth-child(3),
-  .booking-table td:nth-child(3),
-  .booking-table th:nth-child(4),
-  .booking-table td:nth-child(4) { display: none; }
   .admin-top h1 { font-size: 1.35rem; }
   .list-pagination {
     flex-direction: column;
@@ -2846,6 +2886,307 @@ h3 {
   }
   .list-pagination-btn span {
     display: none;
+  }
+
+  /* ── Admin tables → mobile card layout ── */
+  .admin-table-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Results head stacks on mobile */
+  .results-head {
+    flex-direction: column;
+    align-items: flex-start !important;
+    gap: 10px;
+  }
+  .results-head > div:last-child,
+  .results-head > button,
+  .results-head > a {
+    width: 100%;
+  }
+  .results-head > div:last-child {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .results-head > div:last-child .button {
+    flex: 1;
+    justify-content: center;
+    min-width: 0;
+  }
+
+  /* Filter bar stacks on mobile */
+  .admin-filter-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .admin-search-input {
+    min-width: 0;
+    width: 100%;
+  }
+  .admin-tabs-pill {
+    width: 100%;
+    display: flex;
+  }
+  .admin-tabs-pill button {
+    flex: 1;
+    text-align: center;
+    padding: 0.45rem 0.4rem;
+    font-size: 0.72rem;
+  }
+
+  /* Generic booking-table → scrollable on mobile */
+  .booking-table {
+    min-width: 560px;
+  }
+  .admin-card {
+    overflow-x: auto;
+  }
+
+  /* Modal: full-screen bottom-sheet on mobile */
+  .admin-modal-backdrop {
+    padding: 0;
+    align-items: flex-end;
+  }
+  .admin-modal-content {
+    max-width: 100% !important;
+    width: 100%;
+    max-height: 94vh;
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+    border-top-left-radius: 16px;
+    border-top-right-radius: 16px;
+    padding: 1.25rem 1rem 1.5rem;
+  }
+
+  /* Form rows → single column in modals */
+  .admin-form-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ── Very small phones (≤ 480px) ── */
+@media (max-width: 480px) {
+  .stat-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 0.65rem;
+  }
+  .stat-card b {
+    font-size: 1.35rem;
+  }
+  .admin-tabs-pill button {
+    font-size: 0.68rem;
+    padding: 0.4rem 0.25rem;
+  }
+  .admin-action-btn {
+    padding: 4px 7px;
+    font-size: 0.7rem;
+  }
+  .admin-top h1 {
+    font-size: 1.15rem;
+  }
+  /* Settings API endpoint list: single column */
+  .admin-settings-api-list {
+    grid-template-columns: 1fr !important;
+  }
+  /* Mobile: stat grid goes 1 col on truly tiny phones */
+  .admin-main .stat-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* ── Settings page API endpoint list utility ── */
+.admin-settings-api-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+@media (max-width: 620px) {
+  .admin-settings-api-list {
+    grid-template-columns: 1fr;
+  }
+  /* Admin card: don't let it clip the overflowing table,
+     wrap in scrollable container instead */
+  .admin-card {
+    overflow-x: hidden;
+  }
+  .booking-table-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    margin: 0 -0.15rem;
+    padding: 0 0.15rem;
+  }
+}
+
+@keyframes fadeInDown {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ==========================================================================
+   Admin Bookings Responsive Design System
+   ========================================================================== */
+
+.bookings-card-container {
+  padding: 1.5rem;
+}
+
+.day-header-short {
+  display: none;
+}
+
+.day-header-long {
+  display: inline;
+}
+
+.bookings-desktop-table-container {
+  display: block;
+}
+
+.bookings-mobile-cards-container {
+  display: none;
+}
+
+.calendar-tour-chip-desktop {
+  display: flex;
+}
+
+.calendar-tour-badge-mobile {
+  display: none;
+}
+
+@media (max-width: 960px) {
+  .calendar-main-layout {
+    flex-direction: column !important;
+    gap: 16px !important;
+  }
+  .calendar-day-detail-panel {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+}
+
+@media (max-width: 768px) {
+  .bookings-card-container {
+    padding: 0.85rem !important;
+    border-radius: 12px !important;
+  }
+
+  .bookings-header-bar {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 14px !important;
+  }
+
+  .bookings-header-controls {
+    width: 100% !important;
+    flex-direction: column !important;
+    gap: 8px !important;
+  }
+
+  .bookings-header-controls > button,
+  .bookings-header-controls > div {
+    width: 100% !important;
+  }
+
+  .bookings-view-toggle {
+    display: flex !important;
+    width: 100% !important;
+  }
+
+  .bookings-view-toggle button {
+    flex: 1 !important;
+    justify-content: center !important;
+    padding: 8px 10px !important;
+    font-size: 13px !important;
+  }
+
+  .day-header-short {
+    display: inline;
+  }
+
+  .day-header-long {
+    display: none;
+  }
+
+  .calendar-cell-box {
+    min-height: 52px !important;
+    padding: 4px 3px !important;
+    border-radius: 6px !important;
+  }
+
+  .calendar-tour-chip-desktop {
+    display: none !important;
+  }
+
+  .calendar-tour-badge-mobile {
+    display: flex !important;
+  }
+
+  .bookings-desktop-table-container {
+    display: none !important;
+  }
+
+  .bookings-mobile-cards-container {
+    display: flex !important;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  /* Booking Dossier Modal Mobile */
+  .booking-dossier-modal-overlay {
+    padding: 8px !important;
+    align-items: flex-end !important;
+  }
+
+  .booking-dossier-modal-card {
+    max-height: 94vh !important;
+    width: 100% !important;
+    border-bottom-left-radius: 0 !important;
+    border-bottom-right-radius: 0 !important;
+    border-top-left-radius: 18px !important;
+    border-top-right-radius: 18px !important;
+  }
+
+  .booking-dossier-header {
+    padding: 14px 16px !important;
+  }
+
+  .booking-dossier-grid {
+    grid-template-columns: 1fr !important;
+    gap: 18px !important;
+    padding: 16px 14px !important;
+  }
+
+  .booking-dossier-footer {
+    flex-direction: column-reverse !important;
+    gap: 10px !important;
+    align-items: stretch !important;
+    padding: 12px 14px !important;
+  }
+
+  .booking-dossier-footer-buttons {
+    display: flex !important;
+    gap: 8px !important;
+    width: 100% !important;
+  }
+
+  .booking-dossier-footer-buttons button {
+    flex: 1 !important;
+    justify-content: center !important;
+    padding: 10px 14px !important;
+  }
+
+  .booking-dossier-sync-notice {
+    text-align: center !important;
+    font-size: 11px !important;
   }
 }
 

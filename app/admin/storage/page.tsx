@@ -87,7 +87,7 @@ export default function AdminStoragePage() {
             Active Backend: <b>{backend}</b> · {files.length} objects stored in <code>serendib-bucket</code>
           </span>
         </div>
-        <div style={{ display: "flex", gap: "10px" }}>
+        <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
           <button className="button button-outline" onClick={loadFiles}>
             <RefreshCw size={14} className={loading ? "spin" : ""} /> Refresh
           </button>
@@ -119,63 +119,65 @@ export default function AdminStoragePage() {
         </div>
       )}
 
-      <table className="booking-table" style={{ marginTop: "1rem" }}>
-        <thead>
-          <tr>
-            <th>Filename</th>
-            <th>Storage Key</th>
-            <th>Size</th>
-            <th>Type</th>
-            <th>Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          {files.length === 0 ? (
+      <div className="booking-table-wrap" style={{ marginTop: "1rem" }}>
+        <table className="booking-table">
+          <thead>
             <tr>
-              <td colSpan={5} style={{ textAlign: "center", padding: "2rem", color: "#666" }}>
-                {loading
-                  ? "Listing files in storage..."
-                  : "No files uploaded yet. Click Upload Media to Bucket above to store files in Cloudflare R2."}
-              </td>
+              <th>Filename</th>
+              <th>Storage Key</th>
+              <th>Size</th>
+              <th>Type</th>
+              <th>Actions</th>
             </tr>
-          ) : (
-            files.map((f) => (
-              <tr key={f.key}>
-                <td>
-                  <b>{f.filename}</b>
-                </td>
-                <td>
-                  <code style={{ fontSize: "12px", background: "rgba(0,0,0,0.05)", padding: "2px 4px", borderRadius: "4px" }}>
-                    {f.key}
-                  </code>
-                </td>
-                <td>{(f.size / 1024).toFixed(1)} KB</td>
-                <td>{f.contentType}</td>
-                <td>
-                  <div style={{ display: "flex", gap: "8px" }}>
-                    <a
-                      href={f.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="button button-outline"
-                      style={{ padding: "4px 8px", fontSize: "12px", display: "inline-flex", alignItems: "center", gap: "4px" }}
-                    >
-                      <ExternalLink size={13} /> View
-                    </a>
-                    <button
-                      onClick={() => handleDelete(f.key)}
-                      className="button button-outline"
-                      style={{ padding: "4px 8px", fontSize: "12px", color: "#dc2626", borderColor: "rgba(220, 38, 38, 0.2)" }}
-                    >
-                      <Trash2 size={13} />
-                    </button>
-                  </div>
+          </thead>
+          <tbody>
+            {files.length === 0 ? (
+              <tr>
+                <td colSpan={5} style={{ textAlign: "center", padding: "2rem", color: "#666" }}>
+                  {loading
+                    ? "Listing files in storage..."
+                    : "No files uploaded yet. Click Upload Media to Bucket above to store files in Cloudflare R2."}
                 </td>
               </tr>
-            ))
-          )}
-        </tbody>
-      </table>
+            ) : (
+              files.map((f) => (
+                <tr key={f.key}>
+                  <td>
+                    <b>{f.filename}</b>
+                  </td>
+                  <td>
+                    <code style={{ fontSize: "12px", background: "rgba(0,0,0,0.05)", padding: "2px 4px", borderRadius: "4px" }}>
+                      {f.key}
+                    </code>
+                  </td>
+                  <td>{(f.size / 1024).toFixed(1)} KB</td>
+                  <td>{f.contentType}</td>
+                  <td>
+                    <div style={{ display: "flex", gap: "8px" }}>
+                      <a
+                        href={f.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="button button-outline"
+                        style={{ padding: "4px 8px", fontSize: "12px", display: "inline-flex", alignItems: "center", gap: "4px" }}
+                      >
+                        <ExternalLink size={13} /> View
+                      </a>
+                      <button
+                        onClick={() => handleDelete(f.key)}
+                        className="button button-outline"
+                        style={{ padding: "4px 8px", fontSize: "12px", color: "#dc2626", borderColor: "rgba(220, 38, 38, 0.2)" }}
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

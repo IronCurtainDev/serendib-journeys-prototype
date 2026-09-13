@@ -394,7 +394,7 @@ export default function AdminBookingsPage() {
   ).length;
 
   return (
-    <div className="admin-card" style={{ padding: "1.5rem" }}>
+    <div className="admin-card bookings-card-container">
       {/* ─ Toast / Notification ─ */}
       {notification && (
         <div
@@ -441,6 +441,7 @@ export default function AdminBookingsPage() {
 
       {/* ─ Header Bar ─ */}
       <div
+        className="bookings-header-bar"
         style={{
           display: "flex",
           alignItems: "flex-start",
@@ -451,11 +452,11 @@ export default function AdminBookingsPage() {
         }}
       >
         <div>
-          <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
             <h2
               style={{
                 margin: "0 0 4px",
-                fontSize: "1.35rem",
+                fontSize: "clamp(1.2rem, 3.5vw, 1.4rem)",
                 fontWeight: 800,
                 letterSpacing: "-0.01em",
               }}
@@ -479,10 +480,10 @@ export default function AdminBookingsPage() {
           <div
             style={{
               display: "flex",
-              gap: "18px",
+              gap: "14px",
               fontSize: "13px",
               color: "#6b7280",
-              marginTop: "4px",
+              marginTop: "6px",
               flexWrap: "wrap",
             }}
           >
@@ -504,17 +505,18 @@ export default function AdminBookingsPage() {
           </div>
         </div>
 
-        <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
+        <div className="bookings-header-controls" style={{ display: "flex", gap: "10px", alignItems: "center" }}>
           <button
             className="button button-outline"
             onClick={loadBookings}
             title="Refresh bookings from D1"
-            style={{ display: "flex", alignItems: "center", gap: "6px" }}
+            style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "6px", padding: "8px 14px", fontSize: "13px" }}
           >
             <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
             Refresh
           </button>
           <div
+            className="bookings-view-toggle"
             style={{
               display: "flex",
               border: "1px solid #e5e7eb",
@@ -526,7 +528,7 @@ export default function AdminBookingsPage() {
             <button
               onClick={() => setView("month")}
               style={{
-                padding: "7px 16px",
+                padding: "8px 16px",
                 background: view === "month" ? "#1a1a1a" : "#fff",
                 color: view === "month" ? "#fff" : "#374151",
                 border: "none",
@@ -543,7 +545,7 @@ export default function AdminBookingsPage() {
             <button
               onClick={() => setView("list")}
               style={{
-                padding: "7px 16px",
+                padding: "8px 16px",
                 background: view === "list" ? "#1a1a1a" : "#fff",
                 color: view === "list" ? "#fff" : "#374151",
                 border: "none",
@@ -656,33 +658,35 @@ function CalendarView({
   }
 
   return (
-    <div style={{ display: "flex", gap: "20px", alignItems: "flex-start" }}>
+    <div className="calendar-main-layout" style={{ display: "flex", gap: "20px", alignItems: "flex-start" }}>
       {/* Calendar grid */}
-      <div style={{ flex: 1, minWidth: 0 }}>
+      <div style={{ flex: 1, minWidth: 0, width: "100%" }}>
         {/* Nav Bar */}
         <div
           style={{
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
-            marginBottom: "14px",
+            marginBottom: "12px",
             background: "#f9fafb",
-            padding: "8px 14px",
+            padding: "8px 12px",
             borderRadius: "10px",
             border: "1px solid #f3f4f6",
+            gap: "8px",
           }}
         >
-          <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
             <button
               onClick={prevMonth}
               style={{
                 background: "#fff",
                 border: "1px solid #e5e7eb",
                 borderRadius: "6px",
-                padding: "6px 10px",
+                padding: "6px 9px",
                 cursor: "pointer",
                 display: "flex",
                 alignItems: "center",
+                justifyContent: "center",
               }}
               title="Previous month"
             >
@@ -691,9 +695,9 @@ function CalendarView({
             <h3
               style={{
                 margin: 0,
-                fontSize: "1.1rem",
+                fontSize: "clamp(0.95rem, 3.5vw, 1.1rem)",
                 fontWeight: 800,
-                minWidth: "170px",
+                minWidth: "130px",
                 textAlign: "center",
                 color: "#111827",
               }}
@@ -706,10 +710,11 @@ function CalendarView({
                 background: "#fff",
                 border: "1px solid #e5e7eb",
                 borderRadius: "6px",
-                padding: "6px 10px",
+                padding: "6px 9px",
                 cursor: "pointer",
                 display: "flex",
                 alignItems: "center",
+                justifyContent: "center",
               }}
               title="Next month"
             >
@@ -720,12 +725,12 @@ function CalendarView({
           <button
             onClick={goToday}
             style={{
-              padding: "6px 16px",
+              padding: "6px 14px",
               background: "#fff",
               border: "1px solid #e5e7eb",
               borderRadius: "6px",
               cursor: "pointer",
-              fontSize: "13px",
+              fontSize: "12px",
               fontWeight: 700,
               color: "#374151",
             }}
@@ -750,12 +755,13 @@ function CalendarView({
                 fontSize: "11px",
                 fontWeight: 800,
                 color: "#9ca3af",
-                padding: "6px 0",
-                letterSpacing: "0.08em",
+                padding: "4px 0",
+                letterSpacing: "0.05em",
                 textTransform: "uppercase",
               }}
             >
-              {d}
+              <span className="day-header-long">{d}</span>
+              <span className="day-header-short">{d[0]}</span>
             </div>
           ))}
         </div>
@@ -781,7 +787,17 @@ function CalendarView({
             return (
               <div
                 key={i}
-                onClick={() => setSelectedDay(isSelected ? null : date)}
+                className="calendar-cell-box"
+                onClick={() => {
+                  const nextVal = isSelected ? null : date;
+                  setSelectedDay(nextVal);
+                  if (nextVal && typeof window !== "undefined" && window.innerWidth < 960) {
+                    setTimeout(() => {
+                      const el = document.getElementById("day-detail-panel");
+                      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+                    }, 100);
+                  }
+                }}
                 style={{
                   minHeight: "96px",
                   padding: "6px",
@@ -815,7 +831,7 @@ function CalendarView({
                     display: "flex",
                     justifyContent: "space-between",
                     alignItems: "center",
-                    marginBottom: "5px",
+                    marginBottom: "3px",
                   }}
                 >
                   <span
@@ -832,8 +848,8 @@ function CalendarView({
                       background:
                         isToday && !isSelected ? "#fef08a" : "transparent",
                       borderRadius: "50%",
-                      width: "22px",
-                      height: "22px",
+                      width: "20px",
+                      height: "20px",
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "center",
@@ -852,7 +868,7 @@ function CalendarView({
                           ? "rgba(134,239,172,0.2)"
                           : "#dcfce7",
                         borderRadius: "99px",
-                        padding: "1px 6px",
+                        padding: "1px 5px",
                       }}
                     >
                       {dayBookings.length}
@@ -860,10 +876,10 @@ function CalendarView({
                   )}
                 </div>
 
-                {/* Tour chips */}
+                {/* Desktop tour chips */}
                 <div
+                  className="calendar-tour-chip-desktop"
                   style={{
-                    display: "flex",
                     flexDirection: "column",
                     gap: "3px",
                     flex: 1,
@@ -950,6 +966,48 @@ function CalendarView({
                     </div>
                   )}
                 </div>
+
+                {/* Mobile indicator dots / badge */}
+                {hasBookings && (
+                  <div
+                    className="calendar-tour-badge-mobile"
+                    style={{
+                      alignItems: "center",
+                      justifyContent: "center",
+                      gap: "2px",
+                      marginTop: "auto",
+                      flexWrap: "wrap",
+                      paddingTop: "2px",
+                    }}
+                  >
+                    {dayBookings.slice(0, 3).map((b, bi) => {
+                      const st = statusStyle(b.status);
+                      return (
+                        <span
+                          key={bi}
+                          style={{
+                            width: "6px",
+                            height: "6px",
+                            borderRadius: "50%",
+                            background: isSelected ? "#86efac" : st.dot,
+                            display: "inline-block",
+                          }}
+                        />
+                      );
+                    })}
+                    {dayBookings.length > 3 && (
+                      <span
+                        style={{
+                          fontSize: "8px",
+                          fontWeight: 800,
+                          color: isSelected ? "#86efac" : "#16a34a",
+                        }}
+                      >
+                        +
+                      </span>
+                    )}
+                  </div>
+                )}
               </div>
             );
           })}
@@ -959,7 +1017,7 @@ function CalendarView({
         <div
           style={{
             display: "flex",
-            gap: "14px",
+            gap: "12px",
             marginTop: "16px",
             flexWrap: "wrap",
             padding: "8px 12px",
@@ -978,7 +1036,7 @@ function CalendarView({
                 style={{
                   display: "flex",
                   alignItems: "center",
-                  gap: "6px",
+                  gap: "5px",
                   fontSize: "11px",
                   color: "#4b5563",
                   fontWeight: 500,
@@ -1002,6 +1060,8 @@ function CalendarView({
 
       {/* Day detail panel */}
       <div
+        id="day-detail-panel"
+        className="calendar-day-detail-panel"
         style={{
           width: "350px",
           flexShrink: 0,
@@ -1021,30 +1081,53 @@ function CalendarView({
                 color: "#fff",
               }}
             >
-              <div
-                style={{
-                  fontSize: "11px",
-                  opacity: 0.75,
-                  marginBottom: "2px",
-                  textTransform: "uppercase",
-                  letterSpacing: "0.08em",
-                  fontWeight: 700,
-                }}
-              >
-                {DAYS[selectedDay.getDay()]}
-              </div>
-              <div
-                style={{
-                  fontSize: "1.8rem",
-                  fontWeight: 800,
-                  lineHeight: 1.1,
-                  letterSpacing: "-0.02em",
-                }}
-              >
-                {selectedDay.getDate()}
-              </div>
-              <div style={{ fontSize: "13px", opacity: 0.85 }}>
-                {MONTHS[selectedDay.getMonth()]} {selectedDay.getFullYear()}
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+                <div>
+                  <div
+                    style={{
+                      fontSize: "11px",
+                      opacity: 0.75,
+                      marginBottom: "2px",
+                      textTransform: "uppercase",
+                      letterSpacing: "0.08em",
+                      fontWeight: 700,
+                    }}
+                  >
+                    {DAYS[selectedDay.getDay()]}
+                  </div>
+                  <div
+                    style={{
+                      fontSize: "1.8rem",
+                      fontWeight: 800,
+                      lineHeight: 1.1,
+                      letterSpacing: "-0.02em",
+                    }}
+                  >
+                    {selectedDay.getDate()}
+                  </div>
+                  <div style={{ fontSize: "13px", opacity: 0.85 }}>
+                    {MONTHS[selectedDay.getMonth()]} {selectedDay.getFullYear()}
+                  </div>
+                </div>
+
+                <button
+                  onClick={() => setSelectedDay(null)}
+                  title="Close day view"
+                  style={{
+                    background: "rgba(255,255,255,0.15)",
+                    border: "none",
+                    color: "#fff",
+                    borderRadius: "50%",
+                    width: "28px",
+                    height: "28px",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    cursor: "pointer",
+                  }}
+                >
+                  <X size={15} />
+                </button>
               </div>
             </div>
 
@@ -1080,6 +1163,8 @@ function CalendarView({
                       alignItems: "center",
                       justifyContent: "space-between",
                       marginBottom: "12px",
+                      flexWrap: "wrap",
+                      gap: "6px",
                     }}
                   >
                     <span
@@ -1139,6 +1224,8 @@ function CalendarView({
                               justifyContent: "space-between",
                               alignItems: "flex-start",
                               marginBottom: "4px",
+                              flexWrap: "wrap",
+                              gap: "6px",
                             }}
                           >
                             <div>
@@ -1203,6 +1290,7 @@ function CalendarView({
                                   display: "flex",
                                   alignItems: "center",
                                   gap: "5px",
+                                  wordBreak: "break-all",
                                 }}
                               >
                                 <Mail size={12} color="#6b7280" /> {b.email}
@@ -1309,6 +1397,8 @@ function CalendarView({
                               marginTop: "4px",
                               paddingTop: "6px",
                               borderTop: "1px solid rgba(0,0,0,0.06)",
+                              flexWrap: "wrap",
+                              gap: "6px",
                             }}
                           >
                             <span
@@ -1342,7 +1432,7 @@ function CalendarView({
                                 onOpenDossier(b);
                               }}
                               style={{
-                                padding: "5px 12px",
+                                padding: "6px 12px",
                                 background: "#111827",
                                 color: "#fff",
                                 border: "none",
@@ -1435,7 +1525,7 @@ function ListView({
       <div
         style={{
           display: "flex",
-          gap: "12px",
+          gap: "10px",
           marginBottom: "16px",
           flexWrap: "wrap",
         }}
@@ -1446,7 +1536,7 @@ function ListView({
             alignItems: "center",
             gap: "8px",
             flex: 1,
-            minWidth: "240px",
+            minWidth: "220px",
             background: "#f9fafb",
             border: "1px solid #e5e7eb",
             borderRadius: "8px",
@@ -1456,7 +1546,7 @@ function ListView({
           <Search size={16} color="#9ca3af" />
           <input
             type="text"
-            placeholder="Search client name, reference, phone, tour, or request keywords..."
+            placeholder="Search client, reference, phone, tour..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             style={{
@@ -1466,6 +1556,7 @@ function ListView({
               fontSize: "13px",
               flex: 1,
               color: "#111827",
+              minWidth: "120px",
             }}
           />
           {search && (
@@ -1488,13 +1579,15 @@ function ListView({
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
           style={{
-            padding: "8px 14px",
+            padding: "8px 12px",
             border: "1px solid #e5e7eb",
             borderRadius: "8px",
             fontSize: "13px",
             background: "#fff",
             fontWeight: 500,
             cursor: "pointer",
+            flex: "0 0 auto",
+            minWidth: "150px",
           }}
         >
           <option value="all">All statuses ({bookings.length})</option>
@@ -1506,8 +1599,280 @@ function ListView({
         </select>
       </div>
 
-      {/* Table */}
+      {/* ─── Mobile Cards List View (Shown on screens < 768px) ─── */}
+      <div className="bookings-mobile-cards-container">
+        {loading ? (
+          <div
+            style={{
+              textAlign: "center",
+              padding: "3rem 1rem",
+              color: "#9ca3af",
+              background: "#fff",
+              borderRadius: "12px",
+              border: "1px solid #e5e7eb",
+            }}
+          >
+            <RefreshCw
+              size={22}
+              className="animate-spin"
+              style={{ margin: "0 auto 8px" }}
+            />
+            Loading live bookings from Cloudflare D1…
+          </div>
+        ) : filtered.length === 0 ? (
+          <div
+            style={{
+              textAlign: "center",
+              padding: "3rem 1rem",
+              color: "#9ca3af",
+              background: "#fff",
+              borderRadius: "12px",
+              border: "1px solid #e5e7eb",
+            }}
+          >
+            No bookings match your search query.
+          </div>
+        ) : (
+          filtered.map((b, i) => {
+            const st = statusStyle(b.status);
+            const hasClientNotes = Boolean(
+              b.clientNotes && b.clientNotes.trim().length > 0
+            );
+            const hasAdminNotes = Boolean(
+              b.adminNotes && b.adminNotes.trim().length > 0
+            );
+
+            return (
+              <div
+                key={i}
+                onClick={() => onOpenDossier(b)}
+                style={{
+                  background: "#fff",
+                  border: `1px solid ${st.border}`,
+                  borderLeft: `5px solid ${st.dot}`,
+                  borderRadius: "12px",
+                  padding: "14px",
+                  boxShadow: "0 2px 8px rgba(0,0,0,0.03)",
+                  cursor: "pointer",
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "10px",
+                }}
+              >
+                {/* Header: Reference, Status, Price */}
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    flexWrap: "wrap",
+                    gap: "6px",
+                  }}
+                >
+                  <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                    <code
+                      style={{
+                        fontSize: "12px",
+                        background: "#f3f4f6",
+                        padding: "2px 7px",
+                        borderRadius: "4px",
+                        fontWeight: 700,
+                        color: "#111827",
+                      }}
+                    >
+                      {b.reference}
+                    </code>
+                    <span
+                      style={{
+                        fontSize: "11px",
+                        fontWeight: 700,
+                        color: st.text,
+                        background: st.bg,
+                        padding: "2px 8px",
+                        borderRadius: "99px",
+                        border: `1px solid ${st.border}`,
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: "4px",
+                      }}
+                    >
+                      <span
+                        style={{
+                          width: "6px",
+                          height: "6px",
+                          borderRadius: "50%",
+                          background: st.dot,
+                        }}
+                      />
+                      {b.status}
+                    </span>
+                  </div>
+
+                  <span style={{ fontSize: "15px", fontWeight: 800, color: "#111827" }}>
+                    {b.value}
+                  </span>
+                </div>
+
+                {/* Guest and Tour */}
+                <div>
+                  <div style={{ fontSize: "15px", fontWeight: 800, color: "#111827", lineHeight: 1.2 }}>
+                    {b.guest}
+                  </div>
+                  <div style={{ fontSize: "13px", fontWeight: 600, color: "#4b5563", marginTop: "2px" }}>
+                    {b.tour}
+                  </div>
+                </div>
+
+                {/* Departure metadata */}
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "10px",
+                    fontSize: "12px",
+                    color: "#6b7280",
+                    flexWrap: "wrap",
+                  }}
+                >
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: "4px" }}>
+                    <Calendar size={13} color="#9ca3af" />
+                    {b.date}
+                  </span>
+                  <span>·</span>
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: "4px" }}>
+                    <Users size={13} color="#9ca3af" />
+                    {b.travellers} guest{b.travellers !== 1 ? "s" : ""}
+                  </span>
+                  {b.country && (
+                    <>
+                      <span>·</span>
+                      <span>{b.country}</span>
+                    </>
+                  )}
+                </div>
+
+                {/* Contact quick links */}
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "10px",
+                    fontSize: "12px",
+                    color: "#4b5563",
+                    flexWrap: "wrap",
+                  }}
+                >
+                  {b.email && (
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: "4px", wordBreak: "break-all" }}>
+                      <Mail size={12} color="#9ca3af" /> {b.email}
+                    </span>
+                  )}
+                  {b.phone && (
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: "4px" }}>
+                      <Phone size={12} color="#9ca3af" /> {b.phone}
+                    </span>
+                  )}
+                </div>
+
+                {/* Client request preview if present */}
+                {hasClientNotes && (
+                  <div
+                    style={{
+                      background: "#fff7ed",
+                      border: "1px solid #fed7aa",
+                      borderRadius: "6px",
+                      padding: "6px 9px",
+                      fontSize: "11px",
+                      color: "#9a3412",
+                    }}
+                  >
+                    <b
+                      style={{
+                        color: "#c2410c",
+                        textTransform: "uppercase",
+                        fontSize: "10px",
+                        display: "block",
+                        marginBottom: "2px",
+                        letterSpacing: "0.04em",
+                      }}
+                    >
+                      💬 Client Request:
+                    </b>
+                    <span style={{ fontStyle: "italic" }}>
+                      &ldquo;{b.clientNotes}&rdquo;
+                    </span>
+                  </div>
+                )}
+
+                {/* Admin confirmation preview if present */}
+                {hasAdminNotes && (
+                  <div
+                    style={{
+                      background: "#f0fdf4",
+                      border: "1px solid #bbf7d0",
+                      borderRadius: "6px",
+                      padding: "6px 9px",
+                      fontSize: "11px",
+                      color: "#166534",
+                    }}
+                  >
+                    <b
+                      style={{
+                        color: "#15803d",
+                        textTransform: "uppercase",
+                        fontSize: "10px",
+                        display: "block",
+                        marginBottom: "2px",
+                        letterSpacing: "0.04em",
+                      }}
+                    >
+                      🛡️ Admin Confirmation:
+                    </b>
+                    <span>{b.adminNotes}</span>
+                  </div>
+                )}
+
+                {/* Action button */}
+                <div
+                  style={{
+                    marginTop: "4px",
+                    paddingTop: "8px",
+                    borderTop: "1px solid #f3f4f6",
+                  }}
+                >
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onOpenDossier(b);
+                    }}
+                    style={{
+                      width: "100%",
+                      padding: "8px 14px",
+                      background: "#111827",
+                      color: "#fff",
+                      border: "none",
+                      borderRadius: "8px",
+                      fontSize: "12px",
+                      fontWeight: 700,
+                      cursor: "pointer",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      gap: "6px",
+                    }}
+                  >
+                    <Edit3 size={13} /> View Details & Confirm
+                  </button>
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {/* ─── Desktop Table View (Shown on screens >= 768px) ─── */}
       <div
+        className="bookings-desktop-table-container"
         style={{
           overflowX: "auto",
           border: "1px solid #e5e7eb",
@@ -1806,6 +2171,7 @@ function BookingDossierModal({
 
   return (
     <div
+      className="booking-dossier-modal-overlay"
       style={{
         position: "fixed",
         inset: 0,
@@ -1822,6 +2188,7 @@ function BookingDossierModal({
       }}
     >
       <div
+        className="booking-dossier-modal-card"
         style={{
           background: "#fff",
           borderRadius: "18px",
@@ -1836,23 +2203,26 @@ function BookingDossierModal({
       >
         {/* Header */}
         <div
+          className="booking-dossier-header"
           style={{
-            padding: "18px 24px",
+            padding: "16px 22px",
             background: "#111827",
             color: "#fff",
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
+            flexWrap: "wrap",
+            gap: "10px",
           }}
         >
-          <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "10px", flex: 1, minWidth: "220px" }}>
             <span
               style={{
-                fontSize: "13px",
+                fontSize: "12px",
                 fontWeight: 800,
                 background: "rgba(255,255,255,0.15)",
                 color: "#fff",
-                padding: "3px 10px",
+                padding: "3px 8px",
                 borderRadius: "6px",
                 letterSpacing: "0.04em",
               }}
@@ -1874,7 +2244,7 @@ function BookingDossierModal({
               <h3
                 style={{
                   margin: "1px 0 0",
-                  fontSize: "1.2rem",
+                  fontSize: "clamp(1.05rem, 3.5vw, 1.25rem)",
                   fontWeight: 800,
                   color: "#fff",
                 }}
@@ -1904,8 +2274,8 @@ function BookingDossierModal({
                 background: "rgba(255,255,255,0.1)",
                 border: "none",
                 borderRadius: "50%",
-                width: "32px",
-                height: "32px",
+                width: "34px",
+                height: "34px",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
@@ -1918,7 +2288,7 @@ function BookingDossierModal({
           </div>
         </div>
 
-        {/* Content Body: 2 Columns */}
+        {/* Content Body: 2 Columns on desktop, 1 on mobile */}
         <form
           onSubmit={handleSubmit}
           style={{
@@ -1929,6 +2299,7 @@ function BookingDossierModal({
           }}
         >
           <div
+            className="booking-dossier-grid"
             style={{
               padding: "20px 24px",
               overflowY: "auto",
@@ -1949,6 +2320,8 @@ function BookingDossierModal({
                   justifyContent: "space-between",
                   borderBottom: "2px solid #f3f4f6",
                   paddingBottom: "6px",
+                  flexWrap: "wrap",
+                  gap: "6px",
                 }}
               >
                 <div
@@ -1963,8 +2336,7 @@ function BookingDossierModal({
                     gap: "6px",
                   }}
                 >
-                  <User size={15} color="#2563eb" /> 1. Client Submission
-                  Details
+                  <User size={15} color="#2563eb" /> 1. Client Submission Details
                 </div>
                 <span
                   style={{
@@ -2002,6 +2374,8 @@ function BookingDossierModal({
                     display: "flex",
                     justifyContent: "space-between",
                     alignItems: "center",
+                    flexWrap: "wrap",
+                    gap: "6px",
                   }}
                 >
                   <div>
@@ -2058,6 +2432,8 @@ function BookingDossierModal({
                     padding: "8px 12px",
                     borderRadius: "8px",
                     border: "1px solid #f0f0f0",
+                    flexWrap: "wrap",
+                    gap: "6px",
                   }}
                 >
                   <div
@@ -2067,6 +2443,7 @@ function BookingDossierModal({
                       gap: "8px",
                       fontSize: "13px",
                       color: "#374151",
+                      wordBreak: "break-all",
                     }}
                   >
                     <Mail size={15} color="#6b7280" />
@@ -2120,6 +2497,8 @@ function BookingDossierModal({
                     padding: "8px 12px",
                     borderRadius: "8px",
                     border: "1px solid #f0f0f0",
+                    flexWrap: "wrap",
+                    gap: "6px",
                   }}
                 >
                   <div
@@ -2184,7 +2563,7 @@ function BookingDossierModal({
                 <div
                   style={{
                     display: "grid",
-                    gridTemplateColumns: "1fr 1fr",
+                    gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))",
                     gap: "8px",
                   }}
                 >
@@ -2252,7 +2631,7 @@ function BookingDossierModal({
                 <div
                   style={{
                     display: "grid",
-                    gridTemplateColumns: "1.4fr 1fr",
+                    gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))",
                     gap: "8px",
                   }}
                 >
@@ -2415,8 +2794,7 @@ function BookingDossierModal({
                     gap: "6px",
                   }}
                 >
-                  <ShieldCheck size={15} color="#16a34a" /> 2. Admin
-                  Confirmations & Status
+                  <ShieldCheck size={15} color="#16a34a" /> 2. Admin Confirmations & Status
                 </div>
                 <span
                   style={{
@@ -2450,7 +2828,7 @@ function BookingDossierModal({
                 <div
                   style={{
                     display: "grid",
-                    gridTemplateColumns: "repeat(2, 1fr)",
+                    gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))",
                     gap: "6px",
                   }}
                 >
@@ -2480,7 +2858,6 @@ function BookingDossierModal({
                           fontWeight: 700,
                           fontSize: "12px",
                           transition: "all 0.1s",
-                          gridColumn: key === "Cancelled" ? "1 / -1" : "auto",
                         }}
                       >
                         <IconComponent
@@ -2509,6 +2886,8 @@ function BookingDossierModal({
                     justifyContent: "space-between",
                     alignItems: "center",
                     marginBottom: "6px",
+                    flexWrap: "wrap",
+                    gap: "6px",
                   }}
                 >
                   <label
@@ -2535,6 +2914,7 @@ function BookingDossierModal({
                       display: "flex",
                       alignItems: "center",
                       gap: "3px",
+                      padding: "2px 4px",
                     }}
                   >
                     <Plus size={12} /> Add Timestamp
@@ -2587,7 +2967,7 @@ function BookingDossierModal({
                           background: "#f3f4f6",
                           border: "1px solid #e5e7eb",
                           borderRadius: "6px",
-                          padding: "3px 8px",
+                          padding: "4px 8px",
                           fontSize: "11px",
                           color: "#374151",
                           cursor: "pointer",
@@ -2683,6 +3063,7 @@ function BookingDossierModal({
 
           {/* Modal Footer */}
           <div
+            className="booking-dossier-footer"
             style={{
               padding: "14px 24px",
               background: "#f9fafb",
@@ -2692,11 +3073,11 @@ function BookingDossierModal({
               alignItems: "center",
             }}
           >
-            <div style={{ fontSize: "12px", color: "#6b7280" }}>
+            <div className="booking-dossier-sync-notice" style={{ fontSize: "12px", color: "#6b7280" }}>
               Changes synchronize live to <b>Cloudflare D1 (serendib-d1)</b>
             </div>
 
-            <div style={{ display: "flex", gap: "10px" }}>
+            <div className="booking-dossier-footer-buttons" style={{ display: "flex", gap: "10px" }}>
               <button
                 type="button"
                 onClick={onClose}

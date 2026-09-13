@@ -200,87 +200,89 @@ export default function AdminDestinationsPage() {
         </div>
       </div>
 
-      <table className="booking-table">
-        <thead>
-          <tr>
-            <th>Destination</th>
-            <th>Tag / Theme</th>
-            <th>Tours Available</th>
-            <th>Description Snippet</th>
-            <th>Status</th>
-            <th style={{ textAlign: "right" }}>Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          {paged.length === 0 ? (
+      <div className="booking-table-wrap">
+        <table className="booking-table">
+          <thead>
             <tr>
-              <td colSpan={6} style={{ textAlign: "center", padding: "2rem", color: "#6b7280" }}>
-                {loading ? "Loading destinations from D1..." : "No destinations matching filter."}
-              </td>
+              <th>Destination</th>
+              <th>Tag / Theme</th>
+              <th>Tours Available</th>
+              <th>Description Snippet</th>
+              <th>Status</th>
+              <th style={{ textAlign: "right" }}>Actions</th>
             </tr>
-          ) : (
-            paged.map((d) => (
-              <tr key={d.id} style={{ opacity: d.isDeleted === 1 ? 0.65 : 1 }}>
-                <td>
-                  <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                    <img
-                      src={d.image}
-                      alt={d.name}
-                      className="admin-thumb"
-                      onError={(e) => {
-                        (e.target as HTMLImageElement).src =
-                          "https://images.unsplash.com/photo-1546708973-b339540b5162?w=300&q=80";
-                      }}
-                    />
-                    <div>
-                      <b>{d.name}</b>
-                      <br />
-                      <small style={{ color: "#6b7280" }}>/{d.slug}</small>
-                    </div>
-                  </div>
-                </td>
-                <td>{d.tag}</td>
-                <td>{d.tours} tours</td>
-                <td style={{ maxWidth: "260px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                  {d.copy}
-                </td>
-                <td>
-                  <span className={`status ${d.isDeleted === 1 ? "archived" : "active"}`}>
-                    {d.isDeleted === 1 ? "Archived" : "Active / Live"}
-                  </span>
-                </td>
-                <td>
-                  <div style={{ display: "flex", gap: "6px", justifyContent: "flex-end" }}>
-                    {d.isDeleted === 0 && (
-                      <Link href="/destinations" target="_blank" className="admin-action-btn" title="View Destinations page">
-                        <ExternalLink size={13} /> View
-                      </Link>
-                    )}
-                    <button className="admin-action-btn edit" onClick={() => setEditingDest(d)} title="Edit Destination">
-                      <Pencil size={13} /> Edit
-                    </button>
-                    <button
-                      className={`admin-action-btn ${d.isDeleted === 1 ? "restore" : "delete"}`}
-                      onClick={() => handleSoftDelete(d)}
-                      title={d.isDeleted === 1 ? "Restore Destination" : "Soft Delete Destination"}
-                    >
-                      {d.isDeleted === 1 ? (
-                        <>
-                          <RotateCcw size={13} /> Restore
-                        </>
-                      ) : (
-                        <>
-                          <Trash2 size={13} /> Soft Delete
-                        </>
-                      )}
-                    </button>
-                  </div>
+          </thead>
+          <tbody>
+            {paged.length === 0 ? (
+              <tr>
+                <td colSpan={6} style={{ textAlign: "center", padding: "2rem", color: "#6b7280" }}>
+                  {loading ? "Loading destinations from D1..." : "No destinations matching filter."}
                 </td>
               </tr>
-            ))
-          )}
-        </tbody>
-      </table>
+            ) : (
+              paged.map((d) => (
+                <tr key={d.id} style={{ opacity: d.isDeleted === 1 ? 0.65 : 1 }}>
+                  <td>
+                    <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                      <img
+                        src={d.image}
+                        alt={d.name}
+                        className="admin-thumb"
+                        onError={(e) => {
+                          (e.target as HTMLImageElement).src =
+                            "https://images.unsplash.com/photo-1546708973-b339540b5162?w=300&q=80";
+                        }}
+                      />
+                      <div>
+                        <b>{d.name}</b>
+                        <br />
+                        <small style={{ color: "#6b7280" }}>/{d.slug}</small>
+                      </div>
+                    </div>
+                  </td>
+                  <td>{d.tag}</td>
+                  <td>{d.tours} tours</td>
+                  <td style={{ maxWidth: "260px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                    {d.copy}
+                  </td>
+                  <td>
+                    <span className={`status ${d.isDeleted === 1 ? "archived" : "active"}`}>
+                      {d.isDeleted === 1 ? "Archived" : "Active / Live"}
+                    </span>
+                  </td>
+                  <td>
+                    <div style={{ display: "flex", gap: "6px", justifyContent: "flex-end" }}>
+                      {d.isDeleted === 0 && (
+                        <Link href="/destinations" target="_blank" className="admin-action-btn" title="View Destinations page">
+                          <ExternalLink size={13} /> View
+                        </Link>
+                      )}
+                      <button className="admin-action-btn edit" onClick={() => setEditingDest(d)} title="Edit Destination">
+                        <Pencil size={13} /> Edit
+                      </button>
+                      <button
+                        className={`admin-action-btn ${d.isDeleted === 1 ? "restore" : "delete"}`}
+                        onClick={() => handleSoftDelete(d)}
+                        title={d.isDeleted === 1 ? "Restore Destination" : "Soft Delete Destination"}
+                      >
+                        {d.isDeleted === 1 ? (
+                          <>
+                            <RotateCcw size={13} /> Restore
+                          </>
+                        ) : (
+                          <>
+                            <Trash2 size={13} /> Soft Delete
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
 
       <ListPagination
         page={page}
