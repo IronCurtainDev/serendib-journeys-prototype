@@ -45,7 +45,17 @@ export default function Guides() {
           {pageItems.map((g) => (
             <article className="guide-card" key={g.slug}>
               <div className="avatar" style={{ background: g.color }}>
-                {g.initials}
+                {g.image ? (
+                  <img
+                    src={g.image}
+                    alt={g.name}
+                    className="avatar-img"
+                    onError={(e) => {
+                      (e.currentTarget as HTMLElement).style.display = "none";
+                    }}
+                  />
+                ) : null}
+                <span className="avatar-initials">{g.initials}</span>
               </div>
               <p className="eyebrow">
                 <MapPin size={13} strokeWidth={1.75} />

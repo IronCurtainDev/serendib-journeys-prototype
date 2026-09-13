@@ -246,7 +246,19 @@ export default function TourDetail({ params }: { params?: Promise<{ slug: string
             <p className="kicker">Your local host</p>
             <h2>Meet {firstName}</h2>
             <div className="guide-mini">
-              <div className="avatar large" style={{ background: guide.color }}>{guide.initials}</div>
+              <div className="avatar large" style={{ background: guide.color }}>
+                {guide.image ? (
+                  <img
+                    src={guide.image}
+                    alt={guide.name}
+                    className="avatar-img"
+                    onError={(e) => {
+                      (e.currentTarget as HTMLElement).style.display = "none";
+                    }}
+                  />
+                ) : null}
+                <span className="avatar-initials">{guide.initials}</span>
+              </div>
               <div>
                 <h3>{guide.name}</h3>
                 <p>{guide.role}</p>

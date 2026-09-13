@@ -30,7 +30,17 @@ export default function GuidePage({ params }: { params?: Promise<{ slug: string 
     <main>
       <section className="guide-detail">
         <div className="guide-portrait" style={{ background: guide.color }}>
-          {guide.initials}
+          {guide.image ? (
+            <img
+              src={guide.image}
+              alt={guide.name}
+              className="guide-portrait-img"
+              onError={(e) => {
+                (e.currentTarget as HTMLElement).style.display = "none";
+              }}
+            />
+          ) : null}
+          <span className="guide-portrait-initials">{guide.initials}</span>
         </div>
         <div className="guide-bio">
           <nav className="breadcrumbs" aria-label="Breadcrumb">

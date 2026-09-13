@@ -197,7 +197,17 @@ export default function Home() {
           {liveGuides.slice(0, 3).map((g) => (
             <Link href={`/guides/${g.slug}`} className="guide-mini" key={g.slug}>
               <div className="avatar large" style={{ background: g.color }}>
-                {g.initials}
+                {g.image ? (
+                  <img
+                    src={g.image}
+                    alt={g.name}
+                    className="avatar-img"
+                    onError={(e) => {
+                      (e.currentTarget as HTMLElement).style.display = "none";
+                    }}
+                  />
+                ) : null}
+                <span className="avatar-initials">{g.initials}</span>
               </div>
               <div>
                 <h3>{g.name}</h3>
