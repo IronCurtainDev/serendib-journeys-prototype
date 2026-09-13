@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { useState } from "react";
 import { TourCard } from "@/components/tour-card";
 import { ListPagination } from "@/components/list-pagination";

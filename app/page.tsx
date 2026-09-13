@@ -1,4 +1,6 @@
-import Link from "next/link";
+"use client";
+
+import Link from "@/components/ui/link";
 import { ArrowRight, Binoculars, Landmark, Leaf, ShieldCheck, Sparkles, Star, Waves } from "lucide-react";
 import { guides, images, tours } from "@/lib/data";
 import { TourCard } from "@/components/tour-card";

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { ArrowRight, Star } from "lucide-react";
 import { useMemo, useState } from "react";
 import {

@@ -1,4 +1,8 @@
-import Link from "next/link";
+"use client";
+
+import { use } from "react";
+import { useParams } from "next/navigation";
+import Link from "@/components/ui/link";
 import {
   Bed,
   Check,
@@ -18,12 +22,10 @@ import { RelatedToursList } from "@/components/related-tours-list";
 import { TourGalleryCarousel } from "@/components/tour-gallery-carousel";
 import { getRecommendedTours, guides, images, itinerary, tours } from "@/lib/data";
 
-export function generateStaticParams() {
-  return tours.map((t) => ({ slug: t.slug }));
-}
-
-export default async function TourDetail({ params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = await params;
+export default function TourDetail({ params }: { params?: Promise<{ slug: string }> | { slug: string } }) {
+  const routerParams = useParams() as { slug?: string };
+  const unwrappedParams = params ? (typeof (params as any)?.then === "function" ? use(params) : (params as { slug: string })) : null;
+  const slug = unwrappedParams?.slug || routerParams?.slug || tours[0].slug;
   const tour = tours.find((t) => t.slug === slug) ?? tours[0];
   const guide = guides[0];
   const recommended = getRecommendedTours(tour, 3);

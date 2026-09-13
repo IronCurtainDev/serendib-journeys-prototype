@@ -1,14 +1,16 @@
-import Link from "next/link";
+"use client";
+
+import { use } from "react";
+import { useParams } from "next/navigation";
+import Link from "@/components/ui/link";
 import { ArrowRight, Check, MapPin, Star } from "lucide-react";
 import { RelatedToursList } from "@/components/related-tours-list";
 import { guides } from "@/lib/data";
 
-export function generateStaticParams() {
-  return guides.map((g) => ({ slug: g.slug }));
-}
-
-export default async function GuidePage({ params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = await params;
+export default function GuidePage({ params }: { params?: Promise<{ slug: string }> | { slug: string } }) {
+  const routerParams = useParams() as { slug?: string };
+  const unwrappedParams = params ? (typeof (params as any)?.then === "function" ? use(params) : (params as { slug: string })) : null;
+  const slug = unwrappedParams?.slug || routerParams?.slug || guides[0].slug;
   const guide = guides.find((g) => g.slug === slug) ?? guides[0];
   const firstName = guide.name.split(" ")[0];
 

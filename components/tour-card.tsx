@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { Heart, MapPin, Star } from "lucide-react";
 import { useState } from "react";
 import type { Tour } from "@/lib/data";
