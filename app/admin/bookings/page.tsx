@@ -1735,9 +1735,6 @@ function BookingDossierModal({
   ) => Promise<void>;
 }) {
   const [selectedStatus, setSelectedStatus] = useState(booking.status);
-  const [clientNotesInput, setClientNotesInput] = useState(
-    booking.clientNotes ?? ""
-  );
   const [adminNotesInput, setAdminNotesInput] = useState(
     booking.adminNotes ?? ""
   );
@@ -1782,7 +1779,7 @@ function BookingDossierModal({
     await onSave(
       booking,
       selectedStatus,
-      clientNotesInput.trim(),
+      booking.clientNotes ?? "",
       adminNotesInput.trim()
     );
     setSaving(false);
@@ -1972,14 +1969,18 @@ function BookingDossierModal({
                 <span
                   style={{
                     fontSize: "11px",
-                    background: "#eff6ff",
-                    color: "#1d4ed8",
-                    padding: "1px 7px",
-                    borderRadius: "4px",
-                    fontWeight: 600,
+                    background: "#f3f4f6",
+                    color: "#374151",
+                    padding: "2px 8px",
+                    borderRadius: "6px",
+                    fontWeight: 700,
+                    border: "1px solid #e5e7eb",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "4px",
                   }}
                 >
-                  Entered by guest
+                  🔒 View Only (Client Enquiry)
                 </span>
               </div>
 
@@ -2317,39 +2318,62 @@ function BookingDossierModal({
                 </div>
               </div>
 
-              {/* What Client Requested (Special Requests) */}
+              {/* What Client Requested (Special Requests) - Strictly View Only */}
               <div>
-                <label
+                <div
                   style={{
-                    display: "block",
-                    fontSize: "12px",
-                    fontWeight: 800,
-                    textTransform: "uppercase",
-                    letterSpacing: "0.05em",
-                    color: "#374151",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
                     marginBottom: "6px",
                   }}
                 >
-                  💬 Client Special Requests & Notes
-                </label>
+                  <label
+                    style={{
+                      fontSize: "12px",
+                      fontWeight: 800,
+                      textTransform: "uppercase",
+                      letterSpacing: "0.05em",
+                      color: "#374151",
+                    }}
+                  >
+                    💬 Client Special Requests & Notes
+                  </label>
+                  <span
+                    style={{
+                      fontSize: "10px",
+                      fontWeight: 700,
+                      color: "#6b7280",
+                      background: "#f3f4f6",
+                      padding: "2px 7px",
+                      borderRadius: "4px",
+                      border: "1px solid #e5e7eb",
+                    }}
+                  >
+                    View Only
+                  </span>
+                </div>
                 <div
                   style={{
-                    background: "#fff7ed",
-                    border: "1px solid #fed7aa",
+                    background: booking.clientNotes ? "#fff7ed" : "#f9fafb",
+                    border: `1px solid ${
+                      booking.clientNotes ? "#fed7aa" : "#e5e7eb"
+                    }`,
                     borderRadius: "10px",
-                    padding: "10px 14px",
+                    padding: "12px 16px",
                   }}
                 >
-                  {clientNotesInput ? (
+                  {booking.clientNotes ? (
                     <div
                       style={{
                         fontSize: "13px",
                         color: "#9a3412",
                         lineHeight: "1.5",
                         fontStyle: "italic",
+                        fontWeight: 500,
                       }}
                     >
-                      &ldquo;{clientNotesInput}&rdquo;
+                      &ldquo;{booking.clientNotes}&rdquo;
                     </div>
                   ) : (
                     <div
@@ -2359,37 +2383,9 @@ function BookingDossierModal({
                         fontStyle: "italic",
                       }}
                     >
-                      No special requests or dietary notes specified by client.
+                      No special requests or dietary requirements were submitted by the client for this journey.
                     </div>
                   )}
-                </div>
-
-                <div style={{ marginTop: "6px" }}>
-                  <textarea
-                    rows={2}
-                    value={clientNotesInput}
-                    onChange={(e) => setClientNotesInput(e.target.value)}
-                    placeholder="Edit or add client special requests..."
-                    style={{
-                      width: "100%",
-                      padding: "8px 10px",
-                      borderRadius: "6px",
-                      border: "1px solid #e5e7eb",
-                      fontSize: "12px",
-                      fontFamily: "inherit",
-                      boxSizing: "border-box",
-                      background: "#fafafa",
-                    }}
-                  />
-                  <span
-                    style={{
-                      fontSize: "10px",
-                      color: "#9ca3af",
-                    }}
-                  >
-                    You can edit the client request above if they contact via
-                    phone or WhatsApp.
-                  </span>
                 </div>
               </div>
             </div>
