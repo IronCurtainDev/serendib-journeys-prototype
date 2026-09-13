@@ -1,0 +1,312 @@
+import Link from "next/link";
+import {
+  Bed,
+  Check,
+  Clock,
+  Coffee,
+  MapPin,
+  MessageCircle,
+  ShieldCheck,
+  Sparkles,
+  Star,
+  Users,
+  X,
+} from "lucide-react";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { BookingTravellersSelect } from "@/components/booking-travellers-select";
+import { RelatedToursList } from "@/components/related-tours-list";
+import { TourGalleryCarousel } from "@/components/tour-gallery-carousel";
+import { getRecommendedTours, guides, images, itinerary, tours } from "@/lib/data";
+
+export function generateStaticParams() {
+  return tours.map((t) => ({ slug: t.slug }));
+}
+
+export default async function TourDetail({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const tour = tours.find((t) => t.slug === slug) ?? tours[0];
+  const guide = guides[0];
+  const recommended = getRecommendedTours(tour, 3);
+  const firstName = guide.name.split(" ")[0];
+  const nights = Math.max(tour.duration - 1, 1);
+  const galleryImages = [
+    { src: tour.image, alt: `${tour.destination} landscape` },
+    { src: images.train, alt: "Hill-country railway through Sri Lanka" },
+    { src: images.safari, alt: "Wildlife safari in Sri Lanka" },
+    { src: images.sigiriya, alt: "Sigiriya and Cultural Triangle views" },
+  ].filter(
+    (item, i, list) => list.findIndex((other) => other.src === item.src) === i
+  );
+
+  return (
+    <main className="tour-detail">
+      <section className="tour-detail-head">
+        <nav className="breadcrumbs" aria-label="Breadcrumb">
+          <Link href="/">Home</Link>
+          <span className="breadcrumb-sep" aria-hidden="true">
+            /
+          </span>
+          <Link href="/tours">Tours</Link>
+          <span className="breadcrumb-sep" aria-hidden="true">
+            /
+          </span>
+          <span>{tour.style}</span>
+        </nav>
+        <p className="kicker">{tour.eyebrow}</p>
+        <h1>{tour.title}</h1>
+        <div className="tour-title-meta">
+          <span className="meta-item rating">
+            <Star size={15} fill="currentColor" aria-hidden="true" />
+            <span>
+              {tour.rating} ({tour.reviews} reviews)
+            </span>
+          </span>
+          <span className="meta-sep" aria-hidden="true" />
+          <span className="meta-item">
+            <MapPin size={14} aria-hidden="true" />
+            <span>{tour.destination}</span>
+          </span>
+          <span className="meta-sep" aria-hidden="true" />
+          <span className="meta-item">{tour.group} journey</span>
+        </div>
+      </section>
+
+      <TourGalleryCarousel images={galleryImages} />
+
+      <div className="detail-facts" role="list">
+        <div role="listitem">
+          <Clock size={18} aria-hidden="true" />
+          <div>
+            <b>{tour.duration} days</b>
+            <span>Journey length</span>
+          </div>
+        </div>
+        <div role="listitem">
+          <Users size={18} aria-hidden="true" />
+          <div>
+            <b>Private</b>
+            <span>Just your group</span>
+          </div>
+        </div>
+        <div role="listitem">
+          <Users size={18} aria-hidden="true" />
+          <div>
+            <b>Max 6</b>
+            <span>Guests</span>
+          </div>
+        </div>
+        <div role="listitem">
+          <Coffee size={18} aria-hidden="true" />
+          <div>
+            <b>Easy-moderate</b>
+            <span>Pace</span>
+          </div>
+        </div>
+        <div role="listitem">
+          <Bed size={18} aria-hidden="true" />
+          <div>
+            <b>
+              {nights} night{nights === 1 ? "" : "s"}
+            </b>
+            <span>Handpicked stays</span>
+          </div>
+        </div>
+      </div>
+
+      <section className="detail-body">
+        <div>
+          <section className="detail-section" id="overview">
+            <p className="kicker">The journey</p>
+            <h2>A richly layered island, taken at your pace.</h2>
+            <p>
+              {tour.blurb} This private route balances the places you came to see with the moments
+              you could never plan alone: a market breakfast, the quiet side of a temple, a road
+              taken just before sunset.
+            </p>
+            <div className="highlights">
+              {[
+                "Climb Sigiriya before the crowds",
+                "Ride the hill-country railway",
+                "Safari with a resident naturalist",
+                "End beside the Indian Ocean",
+              ].map((h) => (
+                <div className="highlight" key={h}>
+                  <Sparkles size={19} aria-hidden="true" />
+                  <span>{h}</span>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          <section className="detail-section" id="itinerary">
+            <h2>Your journey, day by day</h2>
+            <Accordion type="single" collapsible defaultValue="day-0">
+              {itinerary.slice(0, Math.min(tour.duration, 7)).map((d, i) => (
+                <AccordionItem value={`day-${i}`} key={d[0]}>
+                  <AccordionTrigger>
+                    <div className="itinerary-day">
+                      <span className="day-label">{d[0]}</span>
+                      <span>
+                        <h3>{d[1]}</h3>
+                        <small>{d[2]}</small>
+                      </span>
+                    </div>
+                  </AccordionTrigger>
+                  <AccordionContent>
+                    <div className="itinerary-day">
+                      <span />
+                      <div>
+                        <p>{d[3]}</p>
+                        <div className="guide-tags">
+                          <span>Private vehicle</span>
+                          <span>Breakfast</span>
+                          <span>Local host</span>
+                        </div>
+                      </div>
+                    </div>
+                  </AccordionContent>
+                </AccordionItem>
+              ))}
+            </Accordion>
+          </section>
+
+          <section className="detail-section" id="included">
+            <h2>What&apos;s included</h2>
+            <div className="include-grid">
+              <div>
+                <h3>Included</h3>
+                <ul className="check-list">
+                  {[
+                    "Private air-conditioned vehicle",
+                    "Licensed English-speaking guide",
+                    "Handpicked accommodation",
+                    "Daily breakfast",
+                    "Airport pickup and departure",
+                    "Activities listed in itinerary",
+                  ].map((x) => (
+                    <li key={x}>
+                      <Check size={17} aria-hidden="true" />
+                      {x}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div>
+                <h3>Not included</h3>
+                <ul className="check-list">
+                  {[
+                    "International flights",
+                    "Travel insurance",
+                    "Personal purchases",
+                    "Optional activities",
+                    "Meals not listed",
+                  ].map((x) => (
+                    <li key={x}>
+                      <X size={17} aria-hidden="true" />
+                      {x}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </section>
+
+          <section className="detail-section" id="guide">
+            <p className="kicker">Your local host</p>
+            <h2>Meet {firstName}</h2>
+            <div className="guide-mini">
+              <div className="avatar large" style={{ background: guide.color }}>
+                {guide.initials}
+              </div>
+              <div>
+                <h3>{guide.name}</h3>
+                <p>{guide.role}</p>
+                <span className="meta-item rating">
+                  <Star size={14} fill="currentColor" aria-hidden="true" />
+                  {guide.rating} · {guide.reviews} reviews
+                </span>
+              </div>
+              <Link href={`/guides/${guide.slug}`}>View profile</Link>
+            </div>
+            <p className="detail-note">
+              Your final guide is confirmed after availability is checked. If {firstName} is
+              unavailable, we&apos;ll introduce another verified specialist with closely matched
+              experience.
+            </p>
+          </section>
+
+          <section className="detail-section" id="reviews">
+            <h2>Loved by curious travellers</h2>
+            <article className="review">
+              <div className="review-head">
+                <b>Emma R. · United Kingdom</b>
+                <span className="stars">★★★★★</span>
+              </div>
+              <small>April 2026 · Verified traveller</small>
+              <p>
+                “The pacing was perfect. We saw the major places, but the market visits and
+                conversations with local families are what we still talk about.”
+              </p>
+            </article>
+            <article className="review">
+              <div className="review-head">
+                <b>Jonas M. · Germany</b>
+                <span className="stars">★★★★★</span>
+              </div>
+              <small>February 2026 · Verified traveller</small>
+              <p>
+                “Kasun seemed to know exactly when to arrive everywhere. Clear communication,
+                beautiful stays and no rushed days.”
+              </p>
+            </article>
+          </section>
+        </div>
+
+        <aside className="booking-column">
+          <div className="booking-card">
+            <p className="kicker">Book your journey</p>
+            <p className="big-price">
+              {`$${tour.price.toLocaleString()}`} <small>/ person</small>
+            </p>
+            <label>
+              Preferred start date
+              <input type="date" defaultValue="2026-10-18" />
+            </label>
+            <BookingTravellersSelect />
+            <div className="booking-total">
+              <span>Estimated total</span>
+              <b>{`$${(tour.price * 2).toLocaleString()}`}</b>
+            </div>
+            <Link href={`/booking?tour=${tour.slug}`} className="button button-dark">
+              Check availability
+            </Link>
+            <p className="booking-note">
+              <ShieldCheck size={13} aria-hidden="true" /> Free enquiry · No payment required
+            </p>
+            <hr />
+            <a className="booking-whatsapp" href="https://wa.me/94115550184">
+              <MessageCircle size={16} aria-hidden="true" /> Ask a trip expert
+            </a>
+          </div>
+        </aside>
+      </section>
+
+      <RelatedToursList
+        items={recommended}
+        kicker="Also suitable"
+        title={`Other ${tour.style} journeys`}
+        showPagination={false}
+      />
+
+      <div className="mobile-book-bar">
+        <span>
+          <small>From</small>
+          <b>{`$${tour.price.toLocaleString()} / person`}</b>
+        </span>
+        <Link href={`/booking?tour=${tour.slug}`} className="button button-dark">
+          Check availability
+        </Link>
+      </div>
+    </main>
+  );
+}

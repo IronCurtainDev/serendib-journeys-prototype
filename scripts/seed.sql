@@ -1,0 +1,15 @@
+-- Seed data for Serendib Journeys Cloudflare D1 database
+
+INSERT OR IGNORE INTO `bookings` (`reference`, `tour_slug`, `tour_title`, `first_name`, `last_name`, `email`, `phone`, `country`, `preferred_language`, `start_date`, `adults`, `total_price`, `status`, `notes`) VALUES
+('SJ-1084', 'island-signature-journey', 'The Island Signature Journey', 'Emma', 'Noah', 'emma.noah@example.com', '+44 7700 900123', 'United Kingdom', 'English', '2026-10-18', 2, 2360, 'New request', 'Window seats on scenic train requested.'),
+('SJ-1079', 'tea-country-by-rail', 'Tea Country by Rail', 'Maya', 'Patel', 'maya.patel@example.com', '+44 7700 900456', 'United Kingdom', 'English', '2026-11-05', 1, 520, 'Reviewing', 'Vegetarian meals during estate stays.'),
+('SJ-1072', 'wild-south-safari', 'Wild South Safari Escape', 'Lars', 'Jensen', 'lars.jensen@example.com', '+45 20 12 34 56', 'Denmark', 'English', '2026-09-22', 2, 780, 'Confirmed', 'Passionate about birdwatching and photography.'),
+('SJ-1068', 'family-wildlife-week', 'Family Wildlife Week', 'Sofia', 'Martin', 'sofia.martin@example.com', '+34 600 123 456', 'Spain', 'English', '2026-12-11', 4, 3560, 'Payment pending', 'Travelling with two children aged 8 and 11.'),
+('SJ-1061', 'ancient-kingdoms-weekender', 'Ancient Kingdoms Weekender', 'Hiro', 'Tanaka', 'hiro.tanaka@example.com', '+81 90 1234 5678', 'Japan', 'English', '2026-10-03', 2, 520, 'Confirmed', 'Early morning Sigiriya ascent preferred.'),
+('SJ-1055', 'ella-active-escape', 'Ella Active Escape', 'Clara', 'Ben', 'clara.ben@example.com', '+49 170 1234567', 'Germany', 'German', '2026-11-19', 2, 680, 'New request', 'Interested in tea-country hiking trails.'),
+('SJ-1049', 'galle-fort-coastal', 'Galle Fort & Coastal Days', 'Omar', 'Hassan', 'omar.hassan@example.com', '+971 50 123 4567', 'UAE', 'English', '2027-01-08', 2, 1280, 'Reviewing', 'Interested in architectural walking tours.'),
+('SJ-1042', 'wilpattu-quiet-safari', 'Wilpattu Quiet Safari', 'Priya', 'Nair', 'priya.nair@example.com', '+91 98200 12345', 'India', 'English', '2027-02-14', 2, 840, 'Confirmed', 'Private naturalist guide requested.'),
+('SJ-1036', 'knuckles-wilderness', 'Knuckles Wilderness Trek', 'Tom', 'Hughes', 'tom.hughes@example.com', '+61 400 123 456', 'Australia', 'English', '2026-10-27', 2, 960, 'Payment pending', 'Good fitness level for mountain ridge trek.'),
+('SJ-1028', 'ayurveda-reset-week', 'Ayurveda Reset Week', 'Elena', 'Rossi', 'elena.rossi@example.com', '+39 333 1234567', 'Italy', 'English', '2027-03-02', 2, 1960, 'New request', 'Looking for doctor-led wellness treatments.'),
+('SJ-1021', 'east-coast-lagoon', 'East Coast Lagoon Escape', 'James', 'Okonkwo', 'james.o@example.com', '+44 7700 900789', 'United Kingdom', 'English', '2026-07-16', 2, 1420, 'Confirmed', 'Lagoon boat tours and surf lessons.'),
+('SJ-1014', 'colombo-city-flavours', 'Colombo City Flavours', 'Aisha', 'Rahman', 'aisha.rahman@example.com', '+65 9123 4567', 'Singapore', 'English', '2026-09-29', 2, 420, 'Reviewing', 'Street food and local kitchen cooking demo.');

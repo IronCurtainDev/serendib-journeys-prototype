@@ -1,0 +1,71 @@
+"use client";
+
+import Link from "next/link";
+import { ArrowRight, MapPin, Star } from "lucide-react";
+import { useState } from "react";
+import { guides } from "@/lib/data";
+import { ListPagination } from "@/components/list-pagination";
+import { PAGE_SIZES, paginate } from "@/lib/paginate";
+
+export default function Guides() {
+  const [page, setPage] = useState(1);
+  const pageItems = paginate(guides, page, PAGE_SIZES.guides);
+
+  return (
+    <main>
+      <section className="page-hero">
+        <div>
+          <p className="kicker">People make the journey</p>
+          <h1>Meet your local guides</h1>
+        </div>
+        <p className="max-w-136 leading-relaxed text-muted">
+          Experienced, verified storytellers who bring Sri Lanka&apos;s landscapes, wildlife and living cultures into focus.
+        </p>
+      </section>
+      <section className="content-wrap">
+        <div className="results-head">
+          <span>
+            <b>{guides.length}</b> guides
+          </span>
+        </div>
+        <div className="guide-grid">
+          {pageItems.map((g) => (
+            <article className="guide-card" key={g.slug}>
+              <div className="avatar" style={{ background: g.color }}>
+                {g.initials}
+              </div>
+              <p className="eyebrow">
+                <MapPin size={13} strokeWidth={1.75} />
+                {g.base}, Sri Lanka
+              </p>
+              <h2>{g.name}</h2>
+              <p>
+                <b className="text-ink font-display font-semibold">{g.role}</b>
+              </p>
+              <p>{g.bio}</p>
+              <div className="guide-tags">
+                {g.languages.map((l) => (
+                  <span key={l}>{l}</span>
+                ))}
+              </div>
+              <p className="rating">
+                <Star size={15} fill="currentColor" strokeWidth={1.75} /> {g.rating} · {g.reviews} reviews · {g.years}{" "}
+                years
+              </p>
+              <Link href={`/guides/${g.slug}`} className="under-link">
+                View profile <ArrowRight size={16} strokeWidth={1.75} />
+              </Link>
+            </article>
+          ))}
+        </div>
+        <ListPagination
+          page={page}
+          totalItems={guides.length}
+          pageSize={PAGE_SIZES.guides}
+          onPageChange={setPage}
+          label="guides"
+        />
+      </section>
+    </main>
+  );
+}
