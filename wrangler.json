@@ -1,6 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "serendib-journeys-prototype",
+  "account_id": "2322a3bf5ecb880618005017744cd1d6",
   "compatibility_date": "2026-05-15",
   "compatibility_flags": [
     "nodejs_compat"
@@ -9,7 +10,7 @@
     {
       "binding": "DB",
       "database_name": "serendib-d1",
-      "database_id": "00000000-0000-4000-8000-000000000000",
+      "database_id": "5dfc9e8d-7345-4c8d-9f7b-ec4fce793b84",
       "migrations_dir": "./drizzle"
     }
   ],
