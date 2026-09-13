@@ -11,9 +11,16 @@ function slugify(text: string): string {
     .replace(/^-+|-+$/g, "");
 }
 
-/** Parse a JSON string field safely, returning a default if invalid */
-function parseJson<T>(val: unknown, fallback: T): T {
-  if (Array.isArray(val)) return val as T;
+function parseJsonArr(val: unknown): string[] {
+  if (Array.isArray(val)) return val.filter(Boolean);
+  if (typeof val === "string") {
+    try { return (JSON.parse(val) as string[]).filter(Boolean); } catch { return []; }
+  }
+  return [];
+}
+
+function parseJsonAny(val: unknown, fallback: any = []): any {
+  if (Array.isArray(val)) return val;
   if (typeof val === "string") {
     try { return JSON.parse(val); } catch { return fallback; }
   }
@@ -38,12 +45,7 @@ export async function GET(request: Request) {
     const db = getDb();
 
     if (slug) {
-      const [tour] = await db
-        .select()
-        .from(tours)
-        .where(eq(tours.slug, slug))
-        .limit(1);
-
+      const [tour] = await db.select().from(tours).where(eq(tours.slug, slug)).limit(1);
       if (!tour) return Response.json({ tour: null, source: "cloudflare-d1" });
       if (!includeDeleted && tour.isDeleted === 1) {
         return Response.json({ tour: null, source: "cloudflare-d1", softDeleted: true });
@@ -51,12 +53,7 @@ export async function GET(request: Request) {
       return Response.json({ tour, source: "cloudflare-d1" });
     }
 
-    const query = db
-      .select()
-      .from(tours)
-      .orderBy(desc(tours.id));
-
-    const rows = await query;
+    const rows = await db.select().from(tours).orderBy(desc(tours.id));
     const filtered = includeDeleted ? rows : rows.filter((r) => r.isDeleted === 0);
 
     return Response.json({
@@ -66,10 +63,7 @@ export async function GET(request: Request) {
     });
   } catch (error) {
     console.error("Failed to fetch tours:", error);
-    return Response.json(
-      { tours: defaultTours, source: "fallback-error", error: String(error) },
-      { status: 200 }
-    );
+    return Response.json({ tours: defaultTours, source: "fallback-error", error: String(error) }, { status: 200 });
   }
 }
 
@@ -78,8 +72,7 @@ export async function POST(request: Request) {
     if (!isDbAvailable()) {
       return Response.json({ error: "Database not connected" }, { status: 503 });
     }
-
-    const body = await request.json() as Partial<Tour> & { gallery?: string[]; destinationSlugs?: string[] };
+    const body = await request.json() as any;
     if (!body.title || !body.destination || !body.price) {
       return Response.json({ error: "Title, destination, and price are required." }, { status: 400 });
     }
@@ -87,30 +80,30 @@ export async function POST(request: Request) {
     const slug = body.slug ? slugify(body.slug) : slugify(body.title) + "-" + Math.floor(100 + Math.random() * 900);
     const db = getDb();
 
-    const galleryArr = parseJson<string[]>(body.gallery, []);
-    const destSlugsArr = parseJson<string[]>(body.destinationSlugs, []);
-
-    const [inserted] = await db
-      .insert(tours)
-      .values({
-        slug,
-        title: body.title,
-        eyebrow: body.eyebrow || `${body.destination} · Private Tour`,
-        image: body.image || "https://images.unsplash.com/photo-1612862862126-865765df2ded?w=1200&q=80",
-        gallery: JSON.stringify(galleryArr),
-        destination: body.destination,
-        destinationSlugs: JSON.stringify(destSlugsArr),
-        duration: Number(body.duration) || 3,
-        rating: Number(body.rating) || 4.9,
-        reviews: Number(body.reviews) || 12,
-        price: Number(body.price),
-        style: body.style || "Culture",
-        groupType: body.groupType || "Private",
-        badge: body.badge || null,
-        blurb: body.blurb || "Experience an extraordinary journey designed by local specialists.",
-        isDeleted: 0,
-      })
-      .returning();
+    const [inserted] = await db.insert(tours).values({
+      slug,
+      title: body.title,
+      eyebrow: body.eyebrow || `${body.destination} · Private Tour`,
+      image: body.image || "https://images.unsplash.com/photo-1612862862126-865765df2ded?w=1200&q=80",
+      gallery: JSON.stringify(parseJsonArr(body.gallery)),
+      destination: body.destination,
+      destinationSlugs: JSON.stringify(parseJsonArr(body.destinationSlugs)),
+      duration: Number(body.duration) || 3,
+      rating: Number(body.rating) || 4.9,
+      reviews: Number(body.reviews) || 12,
+      price: Number(body.price),
+      style: body.style || "Culture",
+      groupType: body.groupType || "Private",
+      badge: body.badge || null,
+      blurb: body.blurb || "Experience an extraordinary journey designed by local specialists.",
+      highlights: JSON.stringify(parseJsonArr(body.highlights)),
+      itineraryDays: JSON.stringify(parseJsonAny(body.itineraryDays, [])),
+      included: JSON.stringify(parseJsonArr(body.included)),
+      excludes: JSON.stringify(parseJsonArr(body.excludes)),
+      maxGuests: Number(body.maxGuests) || 6,
+      pace: body.pace || "Easy-moderate",
+      isDeleted: 0,
+    }).returning();
 
     return Response.json({ success: true, tour: inserted, source: "cloudflare-d1" }, { status: 201 });
   } catch (error) {
@@ -124,48 +117,39 @@ export async function PUT(request: Request) {
     if (!isDbAvailable()) {
       return Response.json({ error: "Database not connected" }, { status: 503 });
     }
-
-    const body = await request.json() as { id?: number; slug?: string } & Partial<Tour> & {
-      gallery?: string[];
-      destinationSlugs?: string[];
-    };
+    const body = await request.json() as any;
     const db = getDb();
 
     let condition;
-    if (body.id) {
-      condition = eq(tours.id, body.id);
-    } else if (body.slug) {
-      condition = eq(tours.slug, body.slug);
-    } else {
-      return Response.json({ error: "Tour ID or slug is required for update." }, { status: 400 });
-    }
+    if (body.id) condition = eq(tours.id, body.id);
+    else if (body.slug) condition = eq(tours.slug, body.slug);
+    else return Response.json({ error: "Tour ID or slug is required for update." }, { status: 400 });
 
-    const updateData: Record<string, any> = {
-      updatedAt: new Date().toISOString(),
-    };
+    const u: Record<string, any> = { updatedAt: new Date().toISOString() };
 
-    if (body.title !== undefined) updateData.title = body.title;
-    if (body.eyebrow !== undefined) updateData.eyebrow = body.eyebrow;
-    if (body.image !== undefined) updateData.image = body.image;
-    if (body.gallery !== undefined) updateData.gallery = JSON.stringify(parseJson<string[]>(body.gallery, []));
-    if (body.destination !== undefined) updateData.destination = body.destination;
-    if (body.destinationSlugs !== undefined) updateData.destinationSlugs = JSON.stringify(parseJson<string[]>(body.destinationSlugs, []));
-    if (body.duration !== undefined) updateData.duration = Number(body.duration);
-    if (body.price !== undefined) updateData.price = Number(body.price);
-    if (body.style !== undefined) updateData.style = body.style;
-    if (body.groupType !== undefined) updateData.groupType = body.groupType;
-    if (body.badge !== undefined) updateData.badge = body.badge;
-    if (body.blurb !== undefined) updateData.blurb = body.blurb;
-    if (body.rating !== undefined) updateData.rating = Number(body.rating);
-    if (body.reviews !== undefined) updateData.reviews = Number(body.reviews);
-    if (body.isDeleted !== undefined) updateData.isDeleted = body.isDeleted ? 1 : 0;
+    if (body.title !== undefined) u.title = body.title;
+    if (body.eyebrow !== undefined) u.eyebrow = body.eyebrow;
+    if (body.image !== undefined) u.image = body.image;
+    if (body.gallery !== undefined) u.gallery = JSON.stringify(parseJsonArr(body.gallery));
+    if (body.destination !== undefined) u.destination = body.destination;
+    if (body.destinationSlugs !== undefined) u.destinationSlugs = JSON.stringify(parseJsonArr(body.destinationSlugs));
+    if (body.duration !== undefined) u.duration = Number(body.duration);
+    if (body.price !== undefined) u.price = Number(body.price);
+    if (body.style !== undefined) u.style = body.style;
+    if (body.groupType !== undefined) u.groupType = body.groupType;
+    if (body.badge !== undefined) u.badge = body.badge;
+    if (body.blurb !== undefined) u.blurb = body.blurb;
+    if (body.rating !== undefined) u.rating = Number(body.rating);
+    if (body.reviews !== undefined) u.reviews = Number(body.reviews);
+    if (body.highlights !== undefined) u.highlights = JSON.stringify(parseJsonArr(body.highlights));
+    if (body.itineraryDays !== undefined) u.itineraryDays = JSON.stringify(parseJsonAny(body.itineraryDays, []));
+    if (body.included !== undefined) u.included = JSON.stringify(parseJsonArr(body.included));
+    if (body.excludes !== undefined) u.excludes = JSON.stringify(parseJsonArr(body.excludes));
+    if (body.maxGuests !== undefined) u.maxGuests = Number(body.maxGuests);
+    if (body.pace !== undefined) u.pace = body.pace;
+    if (body.isDeleted !== undefined) u.isDeleted = body.isDeleted ? 1 : 0;
 
-    const [updated] = await db
-      .update(tours)
-      .set(updateData)
-      .where(condition)
-      .returning();
-
+    const [updated] = await db.update(tours).set(u).where(condition).returning();
     return Response.json({ success: true, tour: updated, source: "cloudflare-d1" });
   } catch (error) {
     console.error("Failed to update tour:", error);
@@ -178,35 +162,20 @@ export async function DELETE(request: Request) {
     if (!isDbAvailable()) {
       return Response.json({ error: "Database not connected" }, { status: 503 });
     }
-
     const { searchParams } = new URL(request.url);
     const id = searchParams.get("id");
     const slug = searchParams.get("slug");
-    const action = searchParams.get("action"); // 'restore' or 'delete'
-    const isDeleted = action === "restore" ? 0 : 1; // Soft delete by default
-
+    const action = searchParams.get("action");
+    const isDeleted = action === "restore" ? 0 : 1;
     const db = getDb();
+
     let condition;
-    if (id) {
-      condition = eq(tours.id, Number(id));
-    } else if (slug) {
-      condition = eq(tours.slug, slug);
-    } else {
-      return Response.json({ error: "Tour ID or slug required." }, { status: 400 });
-    }
+    if (id) condition = eq(tours.id, Number(id));
+    else if (slug) condition = eq(tours.slug, slug);
+    else return Response.json({ error: "Tour ID or slug required." }, { status: 400 });
 
-    const [updated] = await db
-      .update(tours)
-      .set({ isDeleted, updatedAt: new Date().toISOString() })
-      .where(condition)
-      .returning();
-
-    return Response.json({
-      success: true,
-      action: action === "restore" ? "restored" : "soft-deleted",
-      tour: updated,
-      source: "cloudflare-d1",
-    });
+    const [updated] = await db.update(tours).set({ isDeleted, updatedAt: new Date().toISOString() }).where(condition).returning();
+    return Response.json({ success: true, action: action === "restore" ? "restored" : "soft-deleted", tour: updated, source: "cloudflare-d1" });
   } catch (error) {
     console.error("Failed to delete tour:", error);
     return Response.json({ error: String(error) }, { status: 500 });

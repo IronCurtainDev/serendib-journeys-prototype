@@ -33,10 +33,10 @@ export const tours = sqliteTable("tours", {
   title: text("title").notNull(),
   eyebrow: text("eyebrow").notNull(),
   image: text("image").notNull(),
-  /** JSON array of additional gallery image URLs, e.g. '["https://...", "https://..."]' */
+  /** JSON array of additional gallery image URLs */
   gallery: text("gallery").default("[]"),
   destination: text("destination").notNull(),
-  /** JSON array of destination slugs this tour covers, e.g. '["yala","tangalle"]' */
+  /** JSON array of destination slugs this tour covers */
   destinationSlugs: text("destination_slugs").default("[]"),
   duration: integer("duration").notNull(),
   rating: real("rating").notNull().default(4.8),
@@ -46,10 +46,21 @@ export const tours = sqliteTable("tours", {
   groupType: text("group_type").notNull().default("Private"),
   badge: text("badge"),
   blurb: text("blurb").notNull(),
+  /** JSON array of highlight bullet strings shown in overview */
+  highlights: text("highlights").default("[]"),
+  /** JSON array of day objects: [{day,title,location,description}] */
+  itineraryDays: text("itinerary_days").default("[]"),
+  /** JSON array of included items */
+  included: text("included").default("[]"),
+  /** JSON array of excluded items */
+  excludes: text("excludes").default("[]"),
+  maxGuests: integer("max_guests").default(6),
+  pace: text("pace").default("Easy-moderate"),
   isDeleted: integer("is_deleted").notNull().default(0),
   createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
   updatedAt: text("updated_at").notNull().default(sql`CURRENT_TIMESTAMP`),
 });
+
 
 /**
  * Destinations table: regions, cities, and national parks
