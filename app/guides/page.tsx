@@ -13,7 +13,7 @@ export default function Guides() {
   const [page, setPage] = useState(1);
   const { data: payload, isLoading } = useCachedData<{ guides?: Guide[] }>("/api/guides");
 
-  const items = payload?.guides && payload.guides.length > 0 ? payload.guides : defaultGuides;
+  const items = Array.isArray(payload?.guides) ? payload.guides : defaultGuides;
   const pageItems = paginate(items, page, PAGE_SIZES.guides);
 
   return (

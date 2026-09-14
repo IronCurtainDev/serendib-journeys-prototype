@@ -163,9 +163,9 @@ export async function POST(request: Request) {
       })
       .returning();
 
-    // Invalidate guides and tours caches
-    await invalidateServerCache("guides");
-    await invalidateServerCache("tours");
+    // Invalidate guides and tours caches (purges L1 and Cloudflare Edge caches)
+    await invalidateServerCache("guides", request);
+    await invalidateServerCache("tours", request);
 
     return Response.json(
       {
@@ -221,9 +221,9 @@ export async function PUT(request: Request) {
       .where(condition)
       .returning();
 
-    // Invalidate guides and tours caches
-    await invalidateServerCache("guides");
-    await invalidateServerCache("tours");
+    // Invalidate guides and tours caches (purges L1 and Cloudflare Edge caches)
+    await invalidateServerCache("guides", request);
+    await invalidateServerCache("tours", request);
 
     return Response.json(
       {
@@ -267,9 +267,9 @@ export async function DELETE(request: Request) {
       .where(condition)
       .returning();
 
-    // Invalidate guides and tours caches
-    await invalidateServerCache("guides");
-    await invalidateServerCache("tours");
+    // Invalidate guides and tours caches (purges L1 and Cloudflare Edge caches)
+    await invalidateServerCache("guides", request);
+    await invalidateServerCache("tours", request);
 
     return Response.json(
       {

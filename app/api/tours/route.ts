@@ -169,7 +169,7 @@ export async function POST(request: Request) {
     }).returning();
 
     // Invalidate edge & L1 cache for tours
-    await invalidateServerCache("tours");
+    await invalidateServerCache("tours", request);
 
     return Response.json(
       { success: true, tour: inserted, source: "cloudflare-d1" },
@@ -222,7 +222,7 @@ export async function PUT(request: Request) {
     const [updated] = await db.update(tours).set(u).where(condition).returning();
 
     // Invalidate edge & L1 cache for tours
-    await invalidateServerCache("tours");
+    await invalidateServerCache("tours", request);
 
     return Response.json(
       { success: true, tour: updated, source: "cloudflare-d1" },
@@ -254,7 +254,7 @@ export async function DELETE(request: Request) {
     const [updated] = await db.update(tours).set({ isDeleted, updatedAt: new Date().toISOString() }).where(condition).returning();
 
     // Invalidate edge & L1 cache for tours
-    await invalidateServerCache("tours");
+    await invalidateServerCache("tours", request);
 
     return Response.json(
       { success: true, action: action === "restore" ? "restored" : "soft-deleted", tour: updated, source: "cloudflare-d1" },

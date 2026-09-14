@@ -104,7 +104,7 @@ export async function POST(request: Request) {
       .returning();
 
     // Invalidate edge & L1 cache
-    await invalidateServerCache("destinations");
+    await invalidateServerCache("destinations", request);
 
     return Response.json(
       { success: true, destination: inserted, source: "cloudflare-d1" },
@@ -151,7 +151,7 @@ export async function PUT(request: Request) {
       .returning();
 
     // Invalidate edge & L1 cache
-    await invalidateServerCache("destinations");
+    await invalidateServerCache("destinations", request);
 
     return Response.json(
       { success: true, destination: updated, source: "cloudflare-d1" },
@@ -192,7 +192,7 @@ export async function DELETE(request: Request) {
       .returning();
 
     // Invalidate edge & L1 cache
-    await invalidateServerCache("destinations");
+    await invalidateServerCache("destinations", request);
 
     return Response.json(
       {

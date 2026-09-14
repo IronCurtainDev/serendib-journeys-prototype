@@ -35,7 +35,7 @@ export default function ToursPage() {
   const [page, setPage] = useState(1);
 
   const { data: toursPayload, isLoading } = useCachedData<{ tours?: Tour[] }>("/api/tours");
-  const items = toursPayload?.tours && toursPayload.tours.length > 0 ? toursPayload.tours : tours;
+  const items = Array.isArray(toursPayload?.tours) ? toursPayload.tours : tours;
 
   const filtered = useMemo(() => {
     const list = items.filter((t) => matchesTour(t, filterValues));

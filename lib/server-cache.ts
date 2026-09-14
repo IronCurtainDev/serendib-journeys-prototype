@@ -12,11 +12,11 @@
 export const CACHE_PRESETS = {
   /**
    * Public catalog endpoints (tours, destinations, guides).
-   * - Browser caches for 60s
-   * - Cloudflare Edge caches for 300s (5 minutes)
-   * - Stale-while-revalidate serves cached version for up to 24 hours while refetching in background
+   * - max-age=0, must-revalidate: Browser ALWAYS validates with ETag, getting instant updates on mutations
+   * - s-maxage=60: Cloudflare Edge caches for 60 seconds, protecting D1 from high concurrency
+   * - stale-while-revalidate=300: Edge serves cached copy for up to 5 minutes while asynchronously revalidating
    */
-  PUBLIC_CATALOG: "public, max-age=60, s-maxage=300, stale-while-revalidate=86400",
+  PUBLIC_CATALOG: "public, max-age=0, s-maxage=60, stale-while-revalidate=300, must-revalidate",
 
   /**
    * Immutable static assets & media files in R2 storage
@@ -101,23 +101,64 @@ export function setInL1Cache(key: string, data: any, etag: string, tag: string, 
 }
 
 /**
- * Invalidate server-side cache for a given tag/prefix (e.g. "tours", "destinations", "guides")
- * Clears L1 memory entries and purges Cloudflare Edge Cache.
+ * Invalidate server-side cache for a given tag/prefix (e.g. "tours", "destinations", "guides").
+ * Clears L1 memory entries and purges Cloudflare Edge Cache for matching endpoint URLs.
  */
-export async function invalidateServerCache(tag: string, specificUrls: string[] = []): Promise<void> {
+export async function invalidateServerCache(
+  tag: string,
+  requestOrOrigin?: Request | string,
+  additionalUrls: string[] = []
+): Promise<void> {
   // 1. Purge matching L1 entries
   for (const [key, entry] of l1Cache.entries()) {
-    if (entry.tag === tag || key.includes(`api/${tag}`)) {
+    const matchesTag = entry.tag === tag || key.includes(`api/${tag}`);
+    const matchesLinked =
+      (tag === "guides" && (entry.tag === "tours" || key.includes("api/tours"))) ||
+      (tag === "destinations" && (entry.tag === "tours" || key.includes("api/tours")));
+    if (matchesTag || matchesLinked) {
       l1Cache.delete(key);
     }
   }
 
   // 2. Purge Cloudflare Edge Cache for matching URLs if available
   const edge = getEdgeCache();
-  if (edge && specificUrls.length > 0) {
-    await Promise.allSettled(
-      specificUrls.map((url) => edge.delete(new Request(url, { method: "GET" })))
-    );
+  if (edge) {
+    const urlsToPurge: string[] = [...additionalUrls];
+    let origin: string | null = null;
+
+    if (requestOrOrigin) {
+      try {
+        origin =
+          typeof requestOrOrigin === "string"
+            ? requestOrOrigin
+            : new URL(requestOrOrigin.url).origin;
+      } catch {
+        // ignore invalid URL
+      }
+    }
+
+    if (!origin && typeof process !== "undefined" && process.env) {
+      origin =
+        process.env.NEXT_PUBLIC_APP_URL ||
+        process.env.APP_URL ||
+        (process.env.CF_PAGES_URL ? `https://${process.env.CF_PAGES_URL}` : null);
+    }
+
+    if (origin) {
+      urlsToPurge.push(`${origin}/api/${tag}`);
+      if (tag === "guides") {
+        urlsToPurge.push(`${origin}/api/tours`);
+      }
+      if (tag === "destinations") {
+        urlsToPurge.push(`${origin}/api/tours`);
+      }
+    }
+
+    if (urlsToPurge.length > 0) {
+      await Promise.allSettled(
+        urlsToPurge.map((url) => edge.delete(new Request(url, { method: "GET" })))
+      );
+    }
   }
 }
 
@@ -180,7 +221,6 @@ export async function createCachedJsonResponse(
   const edge = getEdgeCache();
   if (edge && request.method === "GET") {
     try {
-      // Edge cache requires Response to be cloneable
       await edge.put(new Request(url), response.clone());
     } catch (e) {
       console.warn("Could not cache to Cloudflare edge cache:", e);

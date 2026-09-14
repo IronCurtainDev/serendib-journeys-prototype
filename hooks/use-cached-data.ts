@@ -21,6 +21,37 @@ const inFlightRequests = new Map<string, Promise<any>>();
 const subscribers = new Map<string, Set<(data: any) => void>>();
 
 const SESSION_STORAGE_PREFIX = "sj_cache_v1:";
+const BROADCAST_CHANNEL_NAME = "sj_cache_channel";
+const LOCAL_STORAGE_SYNC_KEY = "sj_cache_invalidation_sync";
+
+// Cross-tab broadcast channel for immediate multi-tab synchronization
+let broadcastChannel: BroadcastChannel | null = null;
+if (typeof window !== "undefined" && typeof BroadcastChannel !== "undefined") {
+  try {
+    broadcastChannel = new BroadcastChannel(BROADCAST_CHANNEL_NAME);
+    broadcastChannel.onmessage = (event) => {
+      if (event?.data?.type === "invalidate") {
+        purgeClientCache(event.data.pattern, false);
+      }
+    };
+  } catch {
+    // BroadcastChannel unsupported or restricted in environment
+  }
+}
+
+// Fallback multi-tab invalidation listener via storage event
+if (typeof window !== "undefined") {
+  window.addEventListener("storage", (event) => {
+    if (event.key === LOCAL_STORAGE_SYNC_KEY && event.newValue) {
+      try {
+        const payload = JSON.parse(event.newValue);
+        purgeClientCache(payload.pattern, false);
+      } catch {
+        // ignore malformed payloads
+      }
+    }
+  });
+}
 
 function getSessionItem<T>(key: string): CacheEntry<T> | null {
   if (typeof window === "undefined") return null;
@@ -34,7 +65,7 @@ function getSessionItem<T>(key: string): CacheEntry<T> | null {
 }
 
 function setSessionItem<T>(key: string, entry: CacheEntry<T>): void {
-  if (typeof window === "undefined") return null;
+  if (typeof window === "undefined") return;
   try {
     window.sessionStorage.setItem(SESSION_STORAGE_PREFIX + key, JSON.stringify(entry));
   } catch {
@@ -69,58 +100,95 @@ export function mutateClientCache<T>(key: string, dataOrUpdater: T | ((prev: T |
 }
 
 /**
- * Invalidate client-side cache by exact key, prefix, or regex.
- * Causes subscribed components to immediately revalidate in the background.
+ * Internal cache purging logic: sweeps memory cache, sessionStorage, and notifies subscribers.
  */
-export function invalidateClientCache(pattern?: string | RegExp): void {
-  if (!pattern) {
-    memoryCache.clear();
-    if (typeof window !== "undefined") {
-      try {
-        Object.keys(window.sessionStorage)
-          .filter((k) => k.startsWith(SESSION_STORAGE_PREFIX))
-          .forEach((k) => window.sessionStorage.removeItem(k));
-      } catch {
-        // ignore
-      }
-    }
-    // Re-trigger all subscribers
-    subscribers.forEach((subs, key) => {
-      subs.forEach((cb) => {
-        fetchClientData(key).then(cb).catch(() => {});
-      });
-    });
-    return;
-  }
-
+function purgeClientCache(pattern?: string | RegExp, shouldBroadcast = true): void {
   const matches = (key: string) => {
+    if (!pattern) return true;
     if (typeof pattern === "string") {
       return key === pattern || key.startsWith(pattern) || key.includes(pattern);
     }
     return pattern.test(key);
   };
 
+  // 1. Sweep memory cache
   for (const key of Array.from(memoryCache.keys())) {
     if (matches(key)) {
       memoryCache.delete(key);
-      if (typeof window !== "undefined") {
-        window.sessionStorage.removeItem(SESSION_STORAGE_PREFIX + key);
+    }
+  }
+
+  // 2. Sweep window.sessionStorage directly (catches keys from other routes)
+  if (typeof window !== "undefined") {
+    try {
+      const keysToRemove: string[] = [];
+      for (let i = 0; i < window.sessionStorage.length; i++) {
+        const fullKey = window.sessionStorage.key(i);
+        if (fullKey && fullKey.startsWith(SESSION_STORAGE_PREFIX)) {
+          const relativeKey = fullKey.slice(SESSION_STORAGE_PREFIX.length);
+          if (matches(relativeKey)) {
+            keysToRemove.push(fullKey);
+          }
+        }
       }
-      const subs = subscribers.get(key);
-      if (subs) {
-        fetchClientData(key).then((data) => {
-          subs.forEach((cb) => cb(data));
-        }).catch(() => {});
+      for (const k of keysToRemove) {
+        window.sessionStorage.removeItem(k);
+      }
+    } catch {
+      // ignore storage access errors
+    }
+  }
+
+  // 3. Trigger immediate fresh background revalidation for active subscribers
+  subscribers.forEach((subs, subKey) => {
+    if (matches(subKey)) {
+      fetchClientData(subKey, true)
+        .then((fresh) => {
+          subs.forEach((cb) => cb(fresh));
+        })
+        .catch(() => {});
+    }
+  });
+
+  // 4. Synchronize across tabs if requested
+  if (shouldBroadcast) {
+    const patternStr = typeof pattern === "string" ? pattern : pattern?.source;
+
+    if (broadcastChannel) {
+      try {
+        broadcastChannel.postMessage({ type: "invalidate", pattern: patternStr });
+      } catch {
+        // ignore broadcast error
+      }
+    }
+
+    if (typeof window !== "undefined") {
+      try {
+        window.localStorage.setItem(
+          LOCAL_STORAGE_SYNC_KEY,
+          JSON.stringify({ pattern: patternStr, timestamp: Date.now() })
+        );
+      } catch {
+        // ignore storage error
       }
     }
   }
 }
 
 /**
+ * Invalidate client-side cache by exact key, prefix, or regex.
+ * Sweeps memory, sessionStorage, triggers immediate revalidation for subscribers,
+ * and broadcasts across open tabs.
+ */
+export function invalidateClientCache(pattern?: string | RegExp): void {
+  purgeClientCache(pattern, true);
+}
+
+/**
  * Internal deduplicated fetcher with ETag conditional header support
  */
-async function fetchClientData<T>(url: string): Promise<T> {
-  // Check if identical request is currently in flight
+async function fetchClientData<T>(url: string, bypassEtag = false): Promise<T> {
+  // If request with same URL is already in flight, reuse its promise
   if (inFlightRequests.has(url)) {
     return inFlightRequests.get(url)!;
   }
@@ -130,8 +198,10 @@ async function fetchClientData<T>(url: string): Promise<T> {
     Accept: "application/json",
   };
 
-  if (cached?.etag) {
+  if (!bypassEtag && cached?.etag) {
     headers["If-None-Match"] = cached.etag;
+  } else if (bypassEtag) {
+    headers["Cache-Control"] = "no-cache";
   }
 
   const promise = (async () => {
@@ -188,6 +258,11 @@ export interface UseCachedDataOptions<T> {
    * Whether to automatically fetch on mount. Default: true
    */
   enabled?: boolean;
+
+  /**
+   * Automatically revalidate when window gains focus or tab becomes visible. Default: true
+   */
+  revalidateOnFocus?: boolean;
 }
 
 export interface UseCachedDataResult<T> {
@@ -196,20 +271,21 @@ export interface UseCachedDataResult<T> {
   isValidating: boolean;
   error: Error | null;
   mutate: (dataOrUpdater: T | ((prev: T | undefined) => T)) => void;
-  revalidate: () => Promise<T | undefined>;
+  revalidate: (bypassEtag?: boolean) => Promise<T | undefined>;
 }
 
 /**
- * Modern Stale-While-Revalidate (SWR) hook with instant navigation caching.
+ * Modern Stale-While-Revalidate (SWR) hook with instant navigation caching,
+ * cross-tab invalidation, and focus revalidation.
  *
  * If data is already in memory or session storage, it renders immediately with zero layout shift
- * or skeleton flashes, while quietly validating in the background if stale.
+ * or skeleton flashes, while quietly validating in the background if stale or mutated.
  */
 export function useCachedData<T>(
   url: string | null | undefined,
   options: UseCachedDataOptions<T> = {}
 ): UseCachedDataResult<T> {
-  const { fallbackData, staleTime = 30_000, enabled = true } = options;
+  const { fallbackData, staleTime = 30_000, enabled = true, revalidateOnFocus = true } = options;
 
   // 1. Check existing cache synchronously during initial state creation
   const getCached = (): CacheEntry<T> | null => {
@@ -239,7 +315,7 @@ export function useCachedData<T>(
     };
   }, []);
 
-  // Subscribe to external cache mutations (e.g. from admin updates or another component)
+  // Subscribe to external cache mutations (from admin actions or another tab)
   useEffect(() => {
     if (!url) return;
 
@@ -263,32 +339,35 @@ export function useCachedData<T>(
     };
   }, [url]);
 
-  const revalidate = useCallback(async (): Promise<T | undefined> => {
-    if (!url || !enabled) return undefined;
+  const revalidate = useCallback(
+    async (bypassEtag = false): Promise<T | undefined> => {
+      if (!url || !enabled) return undefined;
 
-    setIsValidating(true);
-    try {
-      const freshData = await fetchClientData<T>(url);
-      if (mountedRef.current) {
-        setData(freshData);
-        setError(null);
-        setIsLoading(false);
+      setIsValidating(true);
+      try {
+        const freshData = await fetchClientData<T>(url, bypassEtag);
+        if (mountedRef.current) {
+          setData(freshData);
+          setError(null);
+          setIsLoading(false);
+        }
+        return freshData;
+      } catch (err) {
+        if (mountedRef.current) {
+          setError(err instanceof Error ? err : new Error(String(err)));
+          setIsLoading(false);
+        }
+        return undefined;
+      } finally {
+        if (mountedRef.current) {
+          setIsValidating(false);
+        }
       }
-      return freshData;
-    } catch (err) {
-      if (mountedRef.current) {
-        setError(err instanceof Error ? err : new Error(String(err)));
-        setIsLoading(false);
-      }
-      return undefined;
-    } finally {
-      if (mountedRef.current) {
-        setIsValidating(false);
-      }
-    }
-  }, [url, enabled]);
+    },
+    [url, enabled]
+  );
 
-  // Main fetch / revalidation effect
+  // Main fetch / mount revalidation effect
   useEffect(() => {
     if (!url || !enabled) return;
 
@@ -307,6 +386,29 @@ export function useCachedData<T>(
       revalidate();
     }
   }, [url, enabled, staleTime, revalidate]);
+
+  // Window focus and visibility revalidation
+  useEffect(() => {
+    if (!url || !enabled || !revalidateOnFocus || typeof window === "undefined") return;
+
+    const onFocusOrVisible = () => {
+      if (document.visibilityState === "visible") {
+        const cached = getCached();
+        const isStale = !cached || Date.now() - cached.timestamp > Math.min(staleTime, 10_000);
+        if (isStale) {
+          revalidate();
+        }
+      }
+    };
+
+    window.addEventListener("focus", onFocusOrVisible);
+    document.addEventListener("visibilitychange", onFocusOrVisible);
+
+    return () => {
+      window.removeEventListener("focus", onFocusOrVisible);
+      document.removeEventListener("visibilitychange", onFocusOrVisible);
+    };
+  }, [url, enabled, revalidateOnFocus, staleTime, revalidate]);
 
   const mutate = useCallback(
     (dataOrUpdater: T | ((prev: T | undefined) => T)) => {

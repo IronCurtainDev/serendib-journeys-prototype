@@ -13,7 +13,7 @@ export default function Destinations() {
   const [page, setPage] = useState(1);
   const { data: payload, isLoading } = useCachedData<{ destinations?: Destination[] }>("/api/destinations");
 
-  const items = payload?.destinations && payload.destinations.length > 0 ? payload.destinations : defaultDestinations;
+  const items = Array.isArray(payload?.destinations) ? payload.destinations : defaultDestinations;
   const pageItems = paginate(items, page, PAGE_SIZES.destinations);
 
   return (
