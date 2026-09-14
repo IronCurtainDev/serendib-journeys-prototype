@@ -81,7 +81,7 @@ export default function Guides() {
                     {g.image ? (
                       <img
                         src={g.image}
-                        alt={g.name}
+                        alt={`${g.name} - ${g.role} in ${g.base}, Sri Lanka`}
                         className="avatar-img"
                         onError={(e) => {
                           (e.currentTarget as HTMLElement).style.display = "none";

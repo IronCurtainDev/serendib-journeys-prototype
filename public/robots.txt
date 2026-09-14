@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /admin/
+Disallow: /api/
+
+Sitemap: https://serendib-journeys-prototype.alokadevapriya.workers.dev/sitemap.xml

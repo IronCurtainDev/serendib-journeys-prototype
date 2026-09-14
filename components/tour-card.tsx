@@ -10,7 +10,7 @@ export function TourCard({ tour }: { tour: Tour }) {
   return (
     <article className="tour-card">
       <div className="tour-image-wrap">
-        <img src={tour.image} alt={`${tour.destination} landscape`} className="tour-image" />
+        <img src={tour.image} alt={`${tour.title} - ${tour.destination}, Sri Lanka`} className="tour-image" />
         {tour.badge && <span className="tour-badge">{tour.badge}</span>}
         <button className={`save-button ${saved ? "saved" : ""}`} aria-label={saved ? "Remove from saved" : "Save tour"} onClick={() => setSaved(!saved)}><Heart size={18} fill={saved ? "currentColor" : "none"} /></button>
       </div>
