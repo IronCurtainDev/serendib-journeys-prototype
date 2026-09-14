@@ -11,7 +11,8 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/
 import { BookingTravellersSelect } from "@/components/booking-travellers-select";
 import { RelatedToursList } from "@/components/related-tours-list";
 import { TourGalleryCarousel } from "@/components/tour-gallery-carousel";
-import { getRecommendedTours, guides, itinerary as staticItinerary, tours } from "@/lib/data";
+import { getRecommendedTours, itinerary as staticItinerary, tours } from "@/lib/data";
+import type { Guide } from "@/lib/data";
 
 type ItinDay = { day: string; title: string; location: string; description: string };
 
@@ -47,7 +48,10 @@ export default function TourDetail({ params }: { params?: Promise<{ slug: string
   const unwrapped = params ? (typeof (params as any)?.then === "function" ? use(params) : (params as { slug: string })) : null;
   const slug = unwrapped?.slug || routerParams?.slug || tours[0].slug;
   const [tour, setTour] = useState(() => tours.find(t => t.slug === slug) ?? tours[0]);
+  const [guide, setGuide] = useState<Guide | null>(null);
+  const [guideLoaded, setGuideLoaded] = useState(false);
 
+  // Fetch tour from DB
   useEffect(() => {
     fetch(`/api/tours?slug=${encodeURIComponent(slug)}`)
       .then(r => r.json())
@@ -55,9 +59,29 @@ export default function TourDetail({ params }: { params?: Promise<{ slug: string
       .catch(err => console.warn("Failed to fetch tour:", err));
   }, [slug]);
 
-  const guide = guides[0];
+  // Fetch the assigned guide — only show if active (not soft-deleted)
+  useEffect(() => {
+    const guideSlug = (tour as any).guideSlug;
+    if (!guideSlug) {
+      setGuide(null);
+      setGuideLoaded(true);
+      return;
+    }
+    fetch(`/api/guides?slug=${encodeURIComponent(guideSlug)}`)
+      .then(r => r.json())
+      .then(data => {
+        // data.guide is null when guide is soft-deleted (API returns null for deleted guides)
+        setGuide(data.guide ?? null);
+        setGuideLoaded(true);
+      })
+      .catch(err => {
+        console.warn("Failed to fetch guide:", err);
+        setGuide(null);
+        setGuideLoaded(true);
+      });
+  }, [(tour as any).guideSlug]);
+
   const recommended = getRecommendedTours(tour, 3);
-  const firstName = guide.name.split(" ")[0];
   const nights = Math.max(tour.duration - 1, 1);
 
   // Gallery
@@ -241,39 +265,41 @@ export default function TourDetail({ params }: { params?: Promise<{ slug: string
             </div>
           </section>
 
-          {/* Guide */}
-          <section className="detail-section" id="guide">
-            <p className="kicker">Your local host</p>
-            <h2>Meet {firstName}</h2>
-            <div className="guide-mini">
-              <div className="avatar large" style={{ background: guide.color }}>
-                {guide.image ? (
-                  <img
-                    src={guide.image}
-                    alt={guide.name}
-                    className="avatar-img"
-                    onError={(e) => {
-                      (e.currentTarget as HTMLElement).style.display = "none";
-                    }}
-                  />
-                ) : null}
-                <span className="avatar-initials">{guide.initials}</span>
+          {/* Guide — only shown when an active guide is assigned */}
+          {guideLoaded && guide && (
+            <section className="detail-section" id="guide">
+              <p className="kicker">Your local host</p>
+              <h2>Meet {guide.name.split(" ")[0]}</h2>
+              <div className="guide-mini">
+                <div className="avatar large" style={{ background: guide.color }}>
+                  {guide.image ? (
+                    <img
+                      src={guide.image}
+                      alt={guide.name}
+                      className="avatar-img"
+                      onError={(e) => {
+                        (e.currentTarget as HTMLElement).style.display = "none";
+                      }}
+                    />
+                  ) : null}
+                  <span className="avatar-initials">{guide.initials}</span>
+                </div>
+                <div>
+                  <h3>{guide.name}</h3>
+                  <p>{guide.role}</p>
+                  <span className="meta-item rating">
+                    <Star size={14} fill="currentColor" aria-hidden="true" />
+                    {guide.rating} · {guide.reviews} reviews
+                  </span>
+                </div>
+                <Link href={`/guides/${guide.slug}`}>View profile</Link>
               </div>
-              <div>
-                <h3>{guide.name}</h3>
-                <p>{guide.role}</p>
-                <span className="meta-item rating">
-                  <Star size={14} fill="currentColor" aria-hidden="true" />
-                  {guide.rating} · {guide.reviews} reviews
-                </span>
-              </div>
-              <Link href={`/guides/${guide.slug}`}>View profile</Link>
-            </div>
-            <p className="detail-note">
-              Your final guide is confirmed after availability is checked. If {firstName} is
-              unavailable, we&apos;ll introduce another verified specialist with closely matched experience.
-            </p>
-          </section>
+              <p className="detail-note">
+                Your final guide is confirmed after availability is checked. If {guide.name.split(" ")[0]} is
+                unavailable, we&apos;ll introduce another verified specialist with closely matched experience.
+              </p>
+            </section>
+          )}
 
           {/* Reviews */}
           <section className="detail-section" id="reviews">
@@ -281,12 +307,12 @@ export default function TourDetail({ params }: { params?: Promise<{ slug: string
             <article className="review">
               <div className="review-head"><b>Emma R. · United Kingdom</b><span className="stars">★★★★★</span></div>
               <small>April 2026 · Verified traveller</small>
-              <p>"The pacing was perfect. We saw the major places, but the market visits and conversations with local families are what we still talk about."</p>
+              <p>&quot;The pacing was perfect. We saw the major places, but the market visits and conversations with local families are what we still talk about.&quot;</p>
             </article>
             <article className="review">
               <div className="review-head"><b>Jonas M. · Germany</b><span className="stars">★★★★★</span></div>
               <small>February 2026 · Verified traveller</small>
-              <p>"Kasun seemed to know exactly when to arrive everywhere. Clear communication, beautiful stays and no rushed days."</p>
+              <p>&quot;Kasun seemed to know exactly when to arrive everywhere. Clear communication, beautiful stays and no rushed days.&quot;</p>
             </article>
           </section>
         </div>

@@ -56,6 +56,8 @@ export const tours = sqliteTable("tours", {
   excludes: text("excludes").default("[]"),
   maxGuests: integer("max_guests").default(6),
   pace: text("pace").default("Easy-moderate"),
+  /** Slug of the assigned guide (references guides.slug) */
+  guideSlug: text("guide_slug"),
   isDeleted: integer("is_deleted").notNull().default(0),
   createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
   updatedAt: text("updated_at").notNull().default(sql`CURRENT_TIMESTAMP`),

@@ -1,5 +1,5 @@
 import { desc, eq } from "drizzle-orm";
-import { getDb, isDbAvailable, tours, type Tour } from "@/db";
+import { getDb, isDbAvailable, tours, guides, type Tour } from "@/db";
 import { tours as defaultTours } from "@/lib/data";
 
 function slugify(text: string): string {
@@ -50,14 +50,49 @@ export async function GET(request: Request) {
       if (!includeDeleted && tour.isDeleted === 1) {
         return Response.json({ tour: null, source: "cloudflare-d1", softDeleted: true });
       }
+
+      // If the tour has an assigned guide, verify the guide is active
+      if (!includeDeleted && tour.guideSlug) {
+        const [assignedGuide] = await db
+          .select({ isDeleted: guides.isDeleted })
+          .from(guides)
+          .where(eq(guides.slug, tour.guideSlug))
+          .limit(1);
+        if (assignedGuide && assignedGuide.isDeleted === 1) {
+          // Tour's guide is soft-deleted — hide the tour from public view
+          return Response.json({ tour: null, source: "cloudflare-d1", guideDeleted: true });
+        }
+      }
+
       return Response.json({ tour, source: "cloudflare-d1" });
     }
 
     const rows = await db.select().from(tours).orderBy(desc(tours.id));
-    const filtered = includeDeleted ? rows : rows.filter((r) => r.isDeleted === 0);
+
+    if (includeDeleted) {
+      return Response.json({
+        tours: rows,
+        source: "cloudflare-d1",
+        total: rows.length,
+      });
+    }
+
+    // For public listing: filter out soft-deleted tours and tours with soft-deleted guides
+    const activeTours = rows.filter((r) => r.isDeleted === 0);
+
+    // Fetch all active guide slugs for the guide-activity filter
+    const activeGuideRows = await db
+      .select({ slug: guides.slug })
+      .from(guides)
+      .where(eq(guides.isDeleted, 0));
+    const activeGuideSlugs = new Set(activeGuideRows.map((g) => g.slug));
+
+    const filtered = activeTours.filter(
+      (t) => !t.guideSlug || activeGuideSlugs.has(t.guideSlug)
+    );
 
     return Response.json({
-      tours: rows.length > 0 ? filtered : defaultTours,
+      tours: filtered.length > 0 ? filtered : (rows.length === 0 ? defaultTours : []),
       source: "cloudflare-d1",
       total: filtered.length,
     });
@@ -102,6 +137,7 @@ export async function POST(request: Request) {
       excludes: JSON.stringify(parseJsonArr(body.excludes)),
       maxGuests: Number(body.maxGuests) || 6,
       pace: body.pace || "Easy-moderate",
+      guideSlug: body.guideSlug || null,
       isDeleted: 0,
     }).returning();
 
@@ -147,6 +183,7 @@ export async function PUT(request: Request) {
     if (body.excludes !== undefined) u.excludes = JSON.stringify(parseJsonArr(body.excludes));
     if (body.maxGuests !== undefined) u.maxGuests = Number(body.maxGuests);
     if (body.pace !== undefined) u.pace = body.pace;
+    if ("guideSlug" in body) u.guideSlug = body.guideSlug || null;
     if (body.isDeleted !== undefined) u.isDeleted = body.isDeleted ? 1 : 0;
 
     const [updated] = await db.update(tours).set(u).where(condition).returning();

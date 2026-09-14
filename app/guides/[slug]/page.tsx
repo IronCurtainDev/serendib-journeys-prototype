@@ -11,18 +11,72 @@ export default function GuidePage({ params }: { params?: Promise<{ slug: string 
   const routerParams = useParams() as { slug?: string };
   const unwrappedParams = params ? (typeof (params as any)?.then === "function" ? use(params) : (params as { slug: string })) : null;
   const slug = unwrappedParams?.slug || routerParams?.slug || guides[0].slug;
-  const [guide, setGuide] = useState<Guide>(() => guides.find((g) => g.slug === slug) ?? guides[0]);
+
+  const [guide, setGuide] = useState<Guide | null>(null);
+  const [notFound, setNotFound] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    setLoading(true);
+    setNotFound(false);
     fetch(`/api/guides?slug=${encodeURIComponent(slug)}`)
       .then((res) => res.json())
       .then((data) => {
         if (data.guide) {
           setGuide(data.guide);
+        } else {
+          // Guide not found or soft-deleted — fall back to static data only if
+          // the static list has it (undeleted static mock); otherwise show not found.
+          const staticMatch = guides.find((g) => g.slug === slug);
+          if (staticMatch && data.source === "mock") {
+            setGuide(staticMatch);
+          } else {
+            setNotFound(true);
+          }
         }
       })
-      .catch((err) => console.warn("Failed to fetch live guide:", err));
+      .catch((err) => {
+        console.warn("Failed to fetch live guide:", err);
+        // On network error, fall back to static data
+        const staticMatch = guides.find((g) => g.slug === slug);
+        setGuide(staticMatch ?? null);
+        if (!staticMatch) setNotFound(true);
+      })
+      .finally(() => setLoading(false));
   }, [slug]);
+
+  if (loading) {
+    return (
+      <main>
+        <section className="guide-detail" style={{ minHeight: "60vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <p style={{ color: "var(--color-muted, #6b7280)", fontSize: "1rem" }}>Loading guide…</p>
+        </section>
+      </main>
+    );
+  }
+
+  if (notFound || !guide) {
+    return (
+      <main>
+        <section className="guide-detail" style={{ minHeight: "60vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "1rem", textAlign: "center" }}>
+          <nav className="breadcrumbs" aria-label="Breadcrumb">
+            <Link href="/">Home</Link>
+            <span className="breadcrumb-sep" aria-hidden="true">/</span>
+            <Link href="/guides">Guides</Link>
+            <span className="breadcrumb-sep" aria-hidden="true">/</span>
+            <span>Not found</span>
+          </nav>
+          <h1 style={{ fontSize: "1.75rem", marginTop: "1.5rem" }}>Guide not available</h1>
+          <p style={{ color: "var(--color-muted, #6b7280)", maxWidth: "420px", lineHeight: 1.6 }}>
+            This guide profile is no longer active. Browse our available specialists below.
+          </p>
+          <Link href="/guides" className="button button-dark" style={{ marginTop: "0.5rem" }}>
+            View all guides <ArrowRight size={16} aria-hidden="true" />
+          </Link>
+        </section>
+      </main>
+    );
+  }
 
   const firstName = guide.name.split(" ")[0];
 

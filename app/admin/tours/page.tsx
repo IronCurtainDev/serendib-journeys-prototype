@@ -6,7 +6,7 @@ import {
   Pencil, Plus, RefreshCw, RotateCcw, Search, Trash2, X,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import type { Destination, Tour } from "@/db/schema";
+import type { Destination, Guide, Tour } from "@/db/schema";
 import { ListPagination } from "@/components/list-pagination";
 import { PAGE_SIZES, paginate } from "@/lib/paginate";
 import { R2ImageUploader } from "@/components/admin/r2-image-uploader";
@@ -25,6 +25,7 @@ function parseJsonAny(val: unknown, fallback: any = []): any {
 export default function AdminToursPage() {
   const [tours, setTours] = useState<Tour[]>([]);
   const [destinations, setDestinations] = useState<Destination[]>([]);
+  const [allGuides, setAllGuides] = useState<Guide[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<"all" | "active" | "archived">("all");
@@ -52,6 +53,7 @@ export default function AdminToursPage() {
   useEffect(() => {
     loadTours();
     fetch("/api/destinations").then(r => r.json()).then(d => { if (Array.isArray(d.destinations)) setDestinations(d.destinations); }).catch(() => {});
+    fetch("/api/guides").then(r => r.json()).then(d => { if (Array.isArray(d.guides)) setAllGuides(d.guides); }).catch(() => {});
   }, []);
 
   const activeCount = tours.filter(t => t.isDeleted === 0).length;
@@ -158,7 +160,7 @@ export default function AdminToursPage() {
       </div>
       <ListPagination page={page} totalItems={filtered.length} pageSize={PAGE_SIZES.adminTable} onPageChange={setPage} label="tours"/>
       {(isCreating || editingTour) && (
-        <TourModal tour={editingTour} isCreating={isCreating} submitting={submitting} destinations={destinations}
+        <TourModal tour={editingTour} isCreating={isCreating} submitting={submitting} destinations={destinations} allGuides={allGuides}
           onClose={() => { setIsCreating(false); setEditingTour(null); }} onSave={handleSave}/>
       )}
     </div>
@@ -307,10 +309,31 @@ function DestPicker({ all, selected, onChange }: { all: Destination[]; selected:
   );
 }
 
+function GuidePicker({ all, selected, onChange }: { all: Guide[]; selected: string; onChange: (slug: string) => void }) {
+  const active = all.filter(g => g.isDeleted === 0);
+  if (!active.length) return <small style={{ color:"#9ca3af" }}>No active guides yet — add some in <a href="/admin/guides" target="_blank" style={{ color:"#059669" }}>/admin/guides</a></small>;
+  return (
+    <div style={{ display:"flex", flexWrap:"wrap", gap:"7px" }}>
+      <button type="button" onClick={() => onChange("")} style={{ display:"flex", alignItems:"center", gap:"4px", padding:"5px 12px", borderRadius:"99px", cursor:"pointer", border:`2px solid ${!selected?"#6366f1":"#e5e7eb"}`, background:!selected?"#eef2ff":"#f9fafb", color:!selected?"#4338ca":"#6b7280", fontSize:"13px", fontWeight:!selected?600:400 }}>
+        {!selected&&"✓ "}Unassigned
+      </button>
+      {active.map(g => {
+        const on = selected === g.slug;
+        return (
+          <button key={g.slug} type="button" onClick={() => onChange(on ? "" : g.slug)} style={{ display:"flex", alignItems:"center", gap:"4px", padding:"5px 12px", borderRadius:"99px", cursor:"pointer", border:`2px solid ${on?"#059669":"#e5e7eb"}`, background:on?"#ecfdf5":"#f9fafb", color:on?"#065f46":"#6b7280", fontSize:"13px", fontWeight:on?600:400 }}>
+            <span style={{ width:"18px", height:"18px", borderRadius:"50%", background:g.color, display:"inline-block", flexShrink:0 }}/>
+            {on&&"✓ "}{g.name}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 /* ── Main Modal ── */
-function TourModal({ tour, isCreating, submitting, destinations, onClose, onSave }: {
+function TourModal({ tour, isCreating, submitting, destinations, allGuides, onClose, onSave }: {
   tour: Tour | null; isCreating: boolean; submitting: boolean;
-  destinations: Destination[]; onClose: () => void; onSave: (data: any) => void;
+  destinations: Destination[]; allGuides: Guide[]; onClose: () => void; onSave: (data: any) => void;
 }) {
   const [title, setTitle] = useState(tour?.title || "");
   const [slug, setSlug] = useState(tour?.slug || "");
@@ -333,6 +356,7 @@ function TourModal({ tour, isCreating, submitting, destinations, onClose, onSave
   const [excludes, setExcludes] = useState<string[]>(() => parseJsonArr((tour as any)?.excludes).length > 0 ? parseJsonArr((tour as any)?.excludes) : ["International flights","Travel insurance","Personal purchases","Optional activities","Meals not listed"]);
   const [rating, setRating] = useState(String(tour?.rating || 4.9));
   const [reviews, setReviews] = useState(String(tour?.reviews || 16));
+  const [guideSlug, setGuideSlug] = useState((tour as any)?.guideSlug || "");
 
   function toSlug(t: string) { return t.toLowerCase().trim().replace(/[^\w\s-]/g,"").replace(/[\s_-]+/g,"-").replace(/^-+|-+$/g,""); }
   function handleTitle(v: string) { setTitle(v); if (isCreating) setSlug(toSlug(v)); }
@@ -341,7 +365,7 @@ function TourModal({ tour, isCreating, submitting, destinations, onClose, onSave
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!title || !destination || !price) { alert("Title, Destination and Price are required."); return; }
-    onSave({ title, slug: slug||undefined, eyebrow: eyebrow||`${destination} · Private Tour`, badge: badge||null, destination, destinationSlugs, duration: Number(duration)||4, price: Number(price)||1500, style, groupType, maxGuests: Number(maxGuests)||6, pace, image, gallery, blurb, highlights, itineraryDays, included, excludes, rating: Math.min(5,Math.max(1,Number(rating)||4.9)), reviews: Number(reviews)||16 });
+    onSave({ title, slug: slug||undefined, eyebrow: eyebrow||`${destination} · Private Tour`, badge: badge||null, destination, destinationSlugs, duration: Number(duration)||4, price: Number(price)||1500, style, groupType, maxGuests: Number(maxGuests)||6, pace, image, gallery, blurb, highlights, itineraryDays, included, excludes, rating: Math.min(5,Math.max(1,Number(rating)||4.9)), reviews: Number(reviews)||16, guideSlug: guideSlug||null });
   }
 
   return (
@@ -393,6 +417,12 @@ function TourModal({ tour, isCreating, submitting, destinations, onClose, onSave
           </div>
           <div className="admin-form-group" style={{ maxWidth:"200px" }}><label>Review Count</label><input type="number" min="0" value={reviews} onChange={e=>setReviews(e.target.value)}/></div>
 
+          <SL>Assigned Guide</SL>
+          <div className="admin-form-group">
+            <label>Guide <small style={{ color:"#9ca3af", fontWeight:400 }}>(tour is hidden from public if guide is deleted)</small></label>
+            <GuidePicker all={allGuides} selected={guideSlug} onChange={setGuideSlug}/>
+          </div>
+
           <SL>Hero Image</SL>
           <R2ImageUploader label="Tour Hero Image (Cloudflare R2)" value={image} onChange={setImage} aspectRatioHint="1200×800 landscape — shown on cards & banner"/>
 
@@ -423,6 +453,7 @@ function TourModal({ tour, isCreating, submitting, destinations, onClose, onSave
               <span>💰 ${price}/person</span><span>👥 Max {maxGuests} · {pace}</span>
               <span>⭐ {rating} ({reviews} reviews)</span><span>🖼 {gallery.length+1} photos · {itineraryDays.length} itinerary days</span>
               <span>✅ {included.length} included items</span><span>✨ {highlights.length} highlights</span>
+              <span>👤 Guide: {guideSlug ? allGuides.find(g=>g.slug===guideSlug)?.name || guideSlug : "Unassigned"}</span>
             </div>
             {image && <img src={image} alt="" style={{ marginTop:"10px", width:"100%", height:"110px", objectFit:"cover", borderRadius:"6px" }} onError={e=>{(e.target as HTMLImageElement).style.display="none";}}/>}
           </div>
