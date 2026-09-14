@@ -1,6 +1,12 @@
 import { desc, eq } from "drizzle-orm";
 import { getDb, guides, isDbAvailable, type Guide } from "@/db";
 import { guides as defaultGuides } from "@/lib/data";
+import {
+  checkServerCache,
+  createCachedJsonResponse,
+  invalidateServerCache,
+  CACHE_PRESETS,
+} from "@/lib/server-cache";
 
 function slugify(text: string): string {
   return text
@@ -30,12 +36,38 @@ export async function GET(request: Request) {
     const slug = searchParams.get("slug");
     const includeDeleted = searchParams.get("includeDeleted") === "true";
 
+    // Admin traffic bypasses cache
+    if (includeDeleted) {
+      if (!isDbAvailable()) {
+        return Response.json(
+          { guides: defaultGuides, source: "mock", total: defaultGuides.length },
+          { headers: { "Cache-Control": CACHE_PRESETS.NO_STORE } }
+        );
+      }
+      const db = getDb();
+      const rows = await db.select().from(guides).orderBy(desc(guides.id));
+      const mapped = rows.map((g) => ({
+        ...g,
+        languages: parseLanguages(g.languages),
+      }));
+      return Response.json(
+        { guides: mapped, source: "cloudflare-d1", total: mapped.length },
+        { headers: { "Cache-Control": CACHE_PRESETS.NO_STORE } }
+      );
+    }
+
+    // Public traffic: check Edge and L1 memory cache first
+    const cached = await checkServerCache(request);
+    if (cached) {
+      return cached;
+    }
+
     if (!isDbAvailable()) {
       if (slug) {
         const found = defaultGuides.find((g) => g.slug === slug);
-        return Response.json({ guide: found || null, source: "mock" });
+        return createCachedJsonResponse(request, { guide: found || null, source: "mock" }, { tag: "guides" });
       }
-      return Response.json({ guides: defaultGuides, source: "mock" });
+      return createCachedJsonResponse(request, { guides: defaultGuides, source: "mock" }, { tag: "guides" });
     }
 
     const db = getDb();
@@ -47,15 +79,21 @@ export async function GET(request: Request) {
         .where(eq(guides.slug, slug))
         .limit(1);
 
-      if (!guide) return Response.json({ guide: null, source: "cloudflare-d1" });
-      if (!includeDeleted && guide.isDeleted === 1) {
-        return Response.json({ guide: null, source: "cloudflare-d1", softDeleted: true });
+      if (!guide) {
+        return createCachedJsonResponse(request, { guide: null, source: "cloudflare-d1" }, { tag: "guides" });
+      }
+      if (guide.isDeleted === 1) {
+        return createCachedJsonResponse(request, { guide: null, source: "cloudflare-d1", softDeleted: true }, { tag: "guides" });
       }
 
-      return Response.json({
-        guide: { ...guide, languages: parseLanguages(guide.languages) },
-        source: "cloudflare-d1",
-      });
+      return createCachedJsonResponse(
+        request,
+        {
+          guide: { ...guide, languages: parseLanguages(guide.languages) },
+          source: "cloudflare-d1",
+        },
+        { tag: "guides" }
+      );
     }
 
     const rows = await db
@@ -63,22 +101,24 @@ export async function GET(request: Request) {
       .from(guides)
       .orderBy(desc(guides.id));
 
-    const filtered = includeDeleted ? rows : rows.filter((r) => r.isDeleted === 0);
+    const filtered = rows.filter((r) => r.isDeleted === 0);
     const mapped = filtered.map((g) => ({
       ...g,
       languages: parseLanguages(g.languages),
     }));
 
-    return Response.json({
+    const payload = {
       guides: rows.length > 0 ? mapped : defaultGuides,
       source: "cloudflare-d1",
       total: mapped.length,
-    });
+    };
+
+    return createCachedJsonResponse(request, payload, { tag: "guides" });
   } catch (error) {
     console.error("Failed to fetch guides:", error);
     return Response.json(
       { guides: defaultGuides, source: "fallback-error", error: String(error) },
-      { status: 200 }
+      { status: 200, headers: { "Cache-Control": CACHE_PRESETS.NO_STORE } }
     );
   }
 }
@@ -123,11 +163,18 @@ export async function POST(request: Request) {
       })
       .returning();
 
-    return Response.json({
-      success: true,
-      guide: { ...inserted, languages: languagesArray },
-      source: "cloudflare-d1",
-    }, { status: 201 });
+    // Invalidate guides and tours caches
+    await invalidateServerCache("guides");
+    await invalidateServerCache("tours");
+
+    return Response.json(
+      {
+        success: true,
+        guide: { ...inserted, languages: languagesArray },
+        source: "cloudflare-d1",
+      },
+      { status: 201, headers: { "Cache-Control": CACHE_PRESETS.NO_STORE } }
+    );
   } catch (error) {
     console.error("Failed to create guide:", error);
     return Response.json({ error: String(error) }, { status: 500 });
@@ -174,11 +221,18 @@ export async function PUT(request: Request) {
       .where(condition)
       .returning();
 
-    return Response.json({
-      success: true,
-      guide: { ...updated, languages: parseLanguages(updated.languages) },
-      source: "cloudflare-d1",
-    });
+    // Invalidate guides and tours caches
+    await invalidateServerCache("guides");
+    await invalidateServerCache("tours");
+
+    return Response.json(
+      {
+        success: true,
+        guide: { ...updated, languages: parseLanguages(updated.languages) },
+        source: "cloudflare-d1",
+      },
+      { headers: { "Cache-Control": CACHE_PRESETS.NO_STORE } }
+    );
   } catch (error) {
     console.error("Failed to update guide:", error);
     return Response.json({ error: String(error) }, { status: 500 });
@@ -213,12 +267,19 @@ export async function DELETE(request: Request) {
       .where(condition)
       .returning();
 
-    return Response.json({
-      success: true,
-      action: action === "restore" ? "restored" : "soft-deleted",
-      guide: updated,
-      source: "cloudflare-d1",
-    });
+    // Invalidate guides and tours caches
+    await invalidateServerCache("guides");
+    await invalidateServerCache("tours");
+
+    return Response.json(
+      {
+        success: true,
+        action: action === "restore" ? "restored" : "soft-deleted",
+        guide: updated,
+        source: "cloudflare-d1",
+      },
+      { headers: { "Cache-Control": CACHE_PRESETS.NO_STORE } }
+    );
   } catch (error) {
     console.error("Failed to delete guide:", error);
     return Response.json({ error: String(error) }, { status: 500 });

@@ -17,6 +17,7 @@ import type { Destination } from "@/db/schema";
 import { ListPagination } from "@/components/list-pagination";
 import { PAGE_SIZES, paginate } from "@/lib/paginate";
 import { R2ImageUploader } from "@/components/admin/r2-image-uploader";
+import { invalidateClientCache } from "@/hooks/use-cached-data";
 
 export default function AdminDestinationsPage() {
   const [destinations, setDestinations] = useState<Destination[]>([]);
@@ -78,6 +79,7 @@ export default function AdminDestinationsPage() {
       const res = await fetch(url, { method: "DELETE" });
       const data = await res.json();
       if (res.ok) {
+        invalidateClientCache("/api/destinations");
         notify(
           isSoftDeleted
             ? `Destination "${dest.name}" restored! Frontend updated.`
@@ -103,6 +105,7 @@ export default function AdminDestinationsPage() {
         });
         const data = await res.json();
         if (res.ok) {
+          invalidateClientCache("/api/destinations");
           notify(`Destination "${data.destination?.name || formData.name}" created!`);
           setIsCreating(false);
           await loadDestinations();
@@ -117,6 +120,7 @@ export default function AdminDestinationsPage() {
         });
         const data = await res.json();
         if (res.ok) {
+          invalidateClientCache("/api/destinations");
           notify(`Destination "${data.destination?.name || editingDest.name}" updated!`);
           setEditingDest(null);
           await loadDestinations();

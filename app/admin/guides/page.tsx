@@ -17,6 +17,7 @@ import type { Guide } from "@/db/schema";
 import { ListPagination } from "@/components/list-pagination";
 import { PAGE_SIZES, paginate } from "@/lib/paginate";
 import { R2ImageUploader } from "@/components/admin/r2-image-uploader";
+import { invalidateClientCache } from "@/hooks/use-cached-data";
 
 export default function AdminGuidesPage() {
   const [guides, setGuides] = useState<Guide[]>([]);
@@ -79,6 +80,8 @@ export default function AdminGuidesPage() {
       const res = await fetch(url, { method: "DELETE" });
       const data = await res.json();
       if (res.ok) {
+        invalidateClientCache("/api/guides");
+        invalidateClientCache("/api/tours");
         notify(
           isSoftDeleted
             ? `Guide "${guide.name}" restored! Reappeared on /guides.`
@@ -104,6 +107,8 @@ export default function AdminGuidesPage() {
         });
         const data = await res.json();
         if (res.ok) {
+          invalidateClientCache("/api/guides");
+          invalidateClientCache("/api/tours");
           notify(`Guide "${data.guide?.name || formData.name}" registered in Cloudflare D1!`);
           setIsCreating(false);
           await loadGuides();
@@ -118,6 +123,8 @@ export default function AdminGuidesPage() {
         });
         const data = await res.json();
         if (res.ok) {
+          invalidateClientCache("/api/guides");
+          invalidateClientCache("/api/tours");
           notify(`Guide "${data.guide?.name || editingGuide.name}" updated!`);
           setEditingGuide(null);
           await loadGuides();

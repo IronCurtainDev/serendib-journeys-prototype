@@ -1,6 +1,12 @@
 import { desc, eq } from "drizzle-orm";
 import { destinations, getDb, isDbAvailable, type Destination } from "@/db";
 import { destinations as defaultDestinations } from "@/lib/data";
+import {
+  checkServerCache,
+  createCachedJsonResponse,
+  invalidateServerCache,
+  CACHE_PRESETS,
+} from "@/lib/server-cache";
 
 function slugify(text: string): string {
   return text
@@ -17,8 +23,34 @@ export async function GET(request: Request) {
     const slug = searchParams.get("slug");
     const includeDeleted = searchParams.get("includeDeleted") === "true";
 
+    // Admin requests bypass cache
+    if (includeDeleted) {
+      if (!isDbAvailable()) {
+        return Response.json(
+          { destinations: defaultDestinations, source: "mock", total: defaultDestinations.length },
+          { headers: { "Cache-Control": CACHE_PRESETS.NO_STORE } }
+        );
+      }
+      const db = getDb();
+      const rows = await db.select().from(destinations).orderBy(desc(destinations.id));
+      return Response.json(
+        { destinations: rows, source: "cloudflare-d1", total: rows.length },
+        { headers: { "Cache-Control": CACHE_PRESETS.NO_STORE } }
+      );
+    }
+
+    // Public traffic: check Edge and L1 memory cache first
+    const cached = await checkServerCache(request);
+    if (cached) {
+      return cached;
+    }
+
     if (!isDbAvailable()) {
-      return Response.json({ destinations: defaultDestinations, source: "mock" });
+      return createCachedJsonResponse(
+        request,
+        { destinations: defaultDestinations, source: "mock", total: defaultDestinations.length },
+        { tag: "destinations" }
+      );
     }
 
     const db = getDb();
@@ -27,18 +59,20 @@ export async function GET(request: Request) {
       .from(destinations)
       .orderBy(desc(destinations.id));
 
-    const filtered = includeDeleted ? rows : rows.filter((r) => r.isDeleted === 0);
+    const filtered = rows.filter((r) => r.isDeleted === 0);
 
-    return Response.json({
+    const payload = {
       destinations: rows.length > 0 ? filtered : defaultDestinations,
       source: "cloudflare-d1",
       total: filtered.length,
-    });
+    };
+
+    return createCachedJsonResponse(request, payload, { tag: "destinations" });
   } catch (error) {
     console.error("Failed to fetch destinations:", error);
     return Response.json(
       { destinations: defaultDestinations, source: "fallback-error", error: String(error) },
-      { status: 200 }
+      { status: 200, headers: { "Cache-Control": CACHE_PRESETS.NO_STORE } }
     );
   }
 }
@@ -69,7 +103,13 @@ export async function POST(request: Request) {
       })
       .returning();
 
-    return Response.json({ success: true, destination: inserted, source: "cloudflare-d1" }, { status: 201 });
+    // Invalidate edge & L1 cache
+    await invalidateServerCache("destinations");
+
+    return Response.json(
+      { success: true, destination: inserted, source: "cloudflare-d1" },
+      { status: 201, headers: { "Cache-Control": CACHE_PRESETS.NO_STORE } }
+    );
   } catch (error) {
     console.error("Failed to create destination:", error);
     return Response.json({ error: String(error) }, { status: 500 });
@@ -110,7 +150,13 @@ export async function PUT(request: Request) {
       .where(condition)
       .returning();
 
-    return Response.json({ success: true, destination: updated, source: "cloudflare-d1" });
+    // Invalidate edge & L1 cache
+    await invalidateServerCache("destinations");
+
+    return Response.json(
+      { success: true, destination: updated, source: "cloudflare-d1" },
+      { headers: { "Cache-Control": CACHE_PRESETS.NO_STORE } }
+    );
   } catch (error) {
     console.error("Failed to update destination:", error);
     return Response.json({ error: String(error) }, { status: 500 });
@@ -145,12 +191,18 @@ export async function DELETE(request: Request) {
       .where(condition)
       .returning();
 
-    return Response.json({
-      success: true,
-      action: action === "restore" ? "restored" : "soft-deleted",
-      destination: updated,
-      source: "cloudflare-d1",
-    });
+    // Invalidate edge & L1 cache
+    await invalidateServerCache("destinations");
+
+    return Response.json(
+      {
+        success: true,
+        action: action === "restore" ? "restored" : "soft-deleted",
+        destination: updated,
+        source: "cloudflare-d1",
+      },
+      { headers: { "Cache-Control": CACHE_PRESETS.NO_STORE } }
+    );
   } catch (error) {
     console.error("Failed to delete destination:", error);
     return Response.json({ error: String(error) }, { status: 500 });

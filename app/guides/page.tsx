@@ -2,41 +2,18 @@
 
 import Link from "@/components/ui/link";
 import { ArrowRight, MapPin, Star } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { guides as defaultGuides, type Guide } from "@/lib/data";
 import { ListPagination } from "@/components/list-pagination";
 import { PAGE_SIZES, paginate } from "@/lib/paginate";
 import { GuideCardSkeleton } from "@/components/card-skeletons";
+import { useCachedData } from "@/hooks/use-cached-data";
 
 export default function Guides() {
   const [page, setPage] = useState(1);
-  const [items, setItems] = useState<Guide[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const { data: payload, isLoading } = useCachedData<{ guides?: Guide[] }>("/api/guides");
 
-  useEffect(() => {
-    let isMounted = true;
-    fetch("/api/guides")
-      .then((res) => res.json())
-      .then((data: any) => {
-        if (!isMounted) return;
-        if (Array.isArray(data.guides) && data.guides.length > 0) {
-          setItems(data.guides);
-        } else {
-          setItems(defaultGuides);
-        }
-      })
-      .catch((err) => {
-        console.warn("Failed to fetch live guides:", err);
-        if (isMounted) setItems(defaultGuides);
-      })
-      .finally(() => {
-        if (isMounted) setIsLoading(false);
-      });
-    return () => {
-      isMounted = false;
-    };
-  }, []);
-
+  const items = payload?.guides && payload.guides.length > 0 ? payload.guides : defaultGuides;
   const pageItems = paginate(items, page, PAGE_SIZES.guides);
 
   return (
@@ -53,7 +30,7 @@ export default function Guides() {
       <section className="content-wrap">
         <div className="results-head">
           <span>
-            {isLoading ? (
+            {isLoading && !payload ? (
               <span
                 className="skeleton-shimmer skeleton-line inline-block"
                 style={{ width: "100px", height: "18px", verticalAlign: "middle" }}
@@ -66,7 +43,7 @@ export default function Guides() {
           </span>
         </div>
 
-        {isLoading ? (
+        {isLoading && !payload ? (
           <div className="guide-grid">
             {Array.from({ length: PAGE_SIZES.guides }).map((_, i) => (
               <GuideCardSkeleton key={i} />
@@ -127,4 +104,3 @@ export default function Guides() {
     </main>
   );
 }
-

@@ -2,59 +2,17 @@
 
 import Link from "@/components/ui/link";
 import { ArrowRight, Binoculars, Landmark, Leaf, ShieldCheck, Sparkles, Star, Waves } from "lucide-react";
-import { useEffect, useState } from "react";
 import { guides as defaultGuides, images, tours as defaultTours, type Tour, type Guide } from "@/lib/data";
 import { TourCard } from "@/components/tour-card";
 import { TourCardSkeleton, GuideMiniSkeleton } from "@/components/card-skeletons";
+import { useCachedData } from "@/hooks/use-cached-data";
 
 export default function Home() {
-  const [liveTours, setLiveTours] = useState<Tour[]>([]);
-  const [liveGuides, setLiveGuides] = useState<Guide[]>([]);
-  const [isLoadingTours, setIsLoadingTours] = useState(true);
-  const [isLoadingGuides, setIsLoadingGuides] = useState(true);
+  const { data: toursPayload, isLoading: isLoadingTours } = useCachedData<{ tours?: Tour[] }>("/api/tours");
+  const { data: guidesPayload, isLoading: isLoadingGuides } = useCachedData<{ guides?: Guide[] }>("/api/guides");
 
-  useEffect(() => {
-    let isMounted = true;
-    fetch("/api/tours")
-      .then((res) => res.json())
-      .then((data: any) => {
-        if (!isMounted) return;
-        if (Array.isArray(data.tours) && data.tours.length > 0) {
-          setLiveTours(data.tours);
-        } else {
-          setLiveTours(defaultTours);
-        }
-      })
-      .catch((err) => {
-        console.warn("Failed to load live tours:", err);
-        if (isMounted) setLiveTours(defaultTours);
-      })
-      .finally(() => {
-        if (isMounted) setIsLoadingTours(false);
-      });
-
-    fetch("/api/guides")
-      .then((res) => res.json())
-      .then((data: any) => {
-        if (!isMounted) return;
-        if (Array.isArray(data.guides) && data.guides.length > 0) {
-          setLiveGuides(data.guides);
-        } else {
-          setLiveGuides(defaultGuides);
-        }
-      })
-      .catch((err) => {
-        console.warn("Failed to load live guides:", err);
-        if (isMounted) setLiveGuides(defaultGuides);
-      })
-      .finally(() => {
-        if (isMounted) setIsLoadingGuides(false);
-      });
-
-    return () => {
-      isMounted = false;
-    };
-  }, []);
+  const liveTours = toursPayload?.tours && toursPayload.tours.length > 0 ? toursPayload.tours : defaultTours;
+  const liveGuides = guidesPayload?.guides && guidesPayload.guides.length > 0 ? guidesPayload.guides : defaultGuides;
 
   return (
     <main>

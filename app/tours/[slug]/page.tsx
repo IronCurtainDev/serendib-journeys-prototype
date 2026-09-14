@@ -1,6 +1,6 @@
 "use client";
 
-import { use, useEffect, useState } from "react";
+import { use, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "@/components/ui/link";
 import {
@@ -11,8 +11,8 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/
 import { BookingTravellersSelect } from "@/components/booking-travellers-select";
 import { RelatedToursList } from "@/components/related-tours-list";
 import { TourGalleryCarousel } from "@/components/tour-gallery-carousel";
-import { getRecommendedTours, itinerary as staticItinerary, tours } from "@/lib/data";
-import type { Guide } from "@/lib/data";
+import { getRecommendedTours, itinerary as staticItinerary, tours, type Tour, type Guide } from "@/lib/data";
+import { useCachedData } from "@/hooks/use-cached-data";
 
 type ItinDay = { day: string; title: string; location: string; description: string };
 
@@ -47,39 +47,20 @@ export default function TourDetail({ params }: { params?: Promise<{ slug: string
   const routerParams = useParams() as { slug?: string };
   const unwrapped = params ? (typeof (params as any)?.then === "function" ? use(params) : (params as { slug: string })) : null;
   const slug = unwrapped?.slug || routerParams?.slug || tours[0].slug;
-  const [tour, setTour] = useState(() => tours.find(t => t.slug === slug) ?? tours[0]);
-  const [guide, setGuide] = useState<Guide | null>(null);
-  const [guideLoaded, setGuideLoaded] = useState(false);
 
-  // Fetch tour from DB
-  useEffect(() => {
-    fetch(`/api/tours?slug=${encodeURIComponent(slug)}`)
-      .then(r => r.json())
-      .then(data => { if (data.tour) setTour(data.tour); })
-      .catch(err => console.warn("Failed to fetch tour:", err));
-  }, [slug]);
+  const fallbackTour = useMemo(() => tours.find((t) => t.slug === slug) ?? tours[0], [slug]);
+  const { data: tourData } = useCachedData<{ tour?: Tour | null }>(
+    `/api/tours?slug=${encodeURIComponent(slug)}`,
+    { fallbackData: { tour: fallbackTour } }
+  );
+  const tour = tourData?.tour || fallbackTour;
 
-  // Fetch the assigned guide — only show if active (not soft-deleted)
-  useEffect(() => {
-    const guideSlug = (tour as any).guideSlug;
-    if (!guideSlug) {
-      setGuide(null);
-      setGuideLoaded(true);
-      return;
-    }
-    fetch(`/api/guides?slug=${encodeURIComponent(guideSlug)}`)
-      .then(r => r.json())
-      .then(data => {
-        // data.guide is null when guide is soft-deleted (API returns null for deleted guides)
-        setGuide(data.guide ?? null);
-        setGuideLoaded(true);
-      })
-      .catch(err => {
-        console.warn("Failed to fetch guide:", err);
-        setGuide(null);
-        setGuideLoaded(true);
-      });
-  }, [(tour as any).guideSlug]);
+  const guideSlug = (tour as any)?.guideSlug;
+  const { data: guideData, isLoading: guideLoading } = useCachedData<{ guide?: Guide | null }>(
+    guideSlug ? `/api/guides?slug=${encodeURIComponent(guideSlug)}` : null
+  );
+  const guide = guideData?.guide ?? null;
+  const guideLoaded = !guideSlug || !guideLoading;
 
   const recommended = getRecommendedTours(tour, 3);
   const nights = Math.max(tour.duration - 1, 1);

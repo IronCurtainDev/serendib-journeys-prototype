@@ -10,6 +10,7 @@ import type { Destination, Guide, Tour } from "@/db/schema";
 import { ListPagination } from "@/components/list-pagination";
 import { PAGE_SIZES, paginate } from "@/lib/paginate";
 import { R2ImageUploader } from "@/components/admin/r2-image-uploader";
+import { invalidateClientCache } from "@/hooks/use-cached-data";
 
 function parseJsonArr(val: unknown): string[] {
   if (Array.isArray(val)) return val.filter(Boolean);
@@ -73,7 +74,11 @@ export default function AdminToursPage() {
     try {
       const res = await fetch(`/api/tours?id=${tour.id}${restore ? "&action=restore" : ""}`, { method: "DELETE" });
       const data = await res.json();
-      if (res.ok) { notify(restore ? `"${tour.title}" restored!` : `"${tour.title}" soft-deleted.`); await loadTours(); }
+      if (res.ok) {
+        invalidateClientCache("/api/tours");
+        notify(restore ? `"${tour.title}" restored!` : `"${tour.title}" soft-deleted.`);
+        await loadTours();
+      }
       else notify(data.error || "Failed", "error");
     } catch { notify("Network error", "error"); }
   }
@@ -86,6 +91,7 @@ export default function AdminToursPage() {
       const res = await fetch("/api/tours", { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       const data = await res.json();
       if (res.ok) {
+        invalidateClientCache("/api/tours");
         notify(`Tour "${data.tour?.title || formData.title}" ${isCreating ? "created" : "updated"} in D1!`);
         setIsCreating(false); setEditingTour(null); await loadTours();
       } else notify(data.error || "Failed to save", "error");

@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import { getDb, isDbAvailable } from "@/db";
 import { StorageService } from "@/lib/storage";
+import { CACHE_PRESETS } from "@/lib/server-cache";
 
 export async function GET() {
   const d1Available = isDbAvailable();
@@ -37,16 +38,19 @@ export async function GET() {
 
   const storageBackend = StorageService.getBackendType();
 
-  return Response.json({
-    status: "ok",
-    timestamp: new Date().toISOString(),
-    cloudflare: {
-      d1: d1Details,
-      storage: {
-        backend: storageBackend,
-        isNativeR2: storageBackend === "cloudflare-r2",
-        isS3Compatible: storageBackend === "s3-compatible",
+  return Response.json(
+    {
+      status: "ok",
+      timestamp: new Date().toISOString(),
+      cloudflare: {
+        d1: d1Details,
+        storage: {
+          backend: storageBackend,
+          isNativeR2: storageBackend === "cloudflare-r2",
+          isS3Compatible: storageBackend === "s3-compatible",
+        },
       },
     },
-  });
+    { headers: { "Cache-Control": CACHE_PRESETS.NO_STORE } }
+  );
 }

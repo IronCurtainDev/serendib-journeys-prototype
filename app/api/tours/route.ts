@@ -1,6 +1,12 @@
 import { desc, eq } from "drizzle-orm";
 import { getDb, isDbAvailable, tours, guides, type Tour } from "@/db";
 import { tours as defaultTours } from "@/lib/data";
+import {
+  checkServerCache,
+  createCachedJsonResponse,
+  invalidateServerCache,
+  CACHE_PRESETS,
+} from "@/lib/server-cache";
 
 function slugify(text: string): string {
   return text
@@ -33,26 +39,50 @@ export async function GET(request: Request) {
     const slug = searchParams.get("slug");
     const includeDeleted = searchParams.get("includeDeleted") === "true";
 
+    // Admin queries must always bypass cache and return fresh, un-cached data
+    if (includeDeleted) {
+      if (!isDbAvailable()) {
+        return Response.json(
+          { tours: defaultTours, source: "mock", total: defaultTours.length },
+          { headers: { "Cache-Control": CACHE_PRESETS.NO_STORE } }
+        );
+      }
+      const db = getDb();
+      const rows = await db.select().from(tours).orderBy(desc(tours.id));
+      return Response.json(
+        { tours: rows, source: "cloudflare-d1", total: rows.length },
+        { headers: { "Cache-Control": CACHE_PRESETS.NO_STORE } }
+      );
+    }
+
+    // Public traffic: check Edge and L1 memory cache first
+    const cachedResponse = await checkServerCache(request);
+    if (cachedResponse) {
+      return cachedResponse;
+    }
+
     if (!isDbAvailable()) {
       let result = defaultTours;
       if (slug) {
         const found = result.find((t) => t.slug === slug);
-        return Response.json({ tour: found || null, source: "mock" });
+        return createCachedJsonResponse(request, { tour: found || null, source: "mock" }, { tag: "tours" });
       }
-      return Response.json({ tours: result, source: "mock" });
+      return createCachedJsonResponse(request, { tours: result, source: "mock" }, { tag: "tours" });
     }
 
     const db = getDb();
 
     if (slug) {
       const [tour] = await db.select().from(tours).where(eq(tours.slug, slug)).limit(1);
-      if (!tour) return Response.json({ tour: null, source: "cloudflare-d1" });
-      if (!includeDeleted && tour.isDeleted === 1) {
-        return Response.json({ tour: null, source: "cloudflare-d1", softDeleted: true });
+      if (!tour) {
+        return createCachedJsonResponse(request, { tour: null, source: "cloudflare-d1" }, { tag: "tours" });
+      }
+      if (tour.isDeleted === 1) {
+        return createCachedJsonResponse(request, { tour: null, source: "cloudflare-d1", softDeleted: true }, { tag: "tours" });
       }
 
       // If the tour has an assigned guide, verify the guide is active
-      if (!includeDeleted && tour.guideSlug) {
+      if (tour.guideSlug) {
         const [assignedGuide] = await db
           .select({ isDeleted: guides.isDeleted })
           .from(guides)
@@ -60,22 +90,14 @@ export async function GET(request: Request) {
           .limit(1);
         if (assignedGuide && assignedGuide.isDeleted === 1) {
           // Tour's guide is soft-deleted — hide the tour from public view
-          return Response.json({ tour: null, source: "cloudflare-d1", guideDeleted: true });
+          return createCachedJsonResponse(request, { tour: null, source: "cloudflare-d1", guideDeleted: true }, { tag: "tours" });
         }
       }
 
-      return Response.json({ tour, source: "cloudflare-d1" });
+      return createCachedJsonResponse(request, { tour, source: "cloudflare-d1" }, { tag: "tours" });
     }
 
     const rows = await db.select().from(tours).orderBy(desc(tours.id));
-
-    if (includeDeleted) {
-      return Response.json({
-        tours: rows,
-        source: "cloudflare-d1",
-        total: rows.length,
-      });
-    }
 
     // For public listing: filter out soft-deleted tours and tours with soft-deleted guides
     const activeTours = rows.filter((r) => r.isDeleted === 0);
@@ -91,14 +113,19 @@ export async function GET(request: Request) {
       (t) => !t.guideSlug || activeGuideSlugs.has(t.guideSlug)
     );
 
-    return Response.json({
+    const payload = {
       tours: filtered.length > 0 ? filtered : (rows.length === 0 ? defaultTours : []),
       source: "cloudflare-d1",
       total: filtered.length,
-    });
+    };
+
+    return createCachedJsonResponse(request, payload, { tag: "tours" });
   } catch (error) {
     console.error("Failed to fetch tours:", error);
-    return Response.json({ tours: defaultTours, source: "fallback-error", error: String(error) }, { status: 200 });
+    return Response.json(
+      { tours: defaultTours, source: "fallback-error", error: String(error) },
+      { status: 200, headers: { "Cache-Control": CACHE_PRESETS.NO_STORE } }
+    );
   }
 }
 
@@ -141,7 +168,13 @@ export async function POST(request: Request) {
       isDeleted: 0,
     }).returning();
 
-    return Response.json({ success: true, tour: inserted, source: "cloudflare-d1" }, { status: 201 });
+    // Invalidate edge & L1 cache for tours
+    await invalidateServerCache("tours");
+
+    return Response.json(
+      { success: true, tour: inserted, source: "cloudflare-d1" },
+      { status: 201, headers: { "Cache-Control": CACHE_PRESETS.NO_STORE } }
+    );
   } catch (error) {
     console.error("Failed to create tour:", error);
     return Response.json({ error: String(error) }, { status: 500 });
@@ -187,7 +220,14 @@ export async function PUT(request: Request) {
     if (body.isDeleted !== undefined) u.isDeleted = body.isDeleted ? 1 : 0;
 
     const [updated] = await db.update(tours).set(u).where(condition).returning();
-    return Response.json({ success: true, tour: updated, source: "cloudflare-d1" });
+
+    // Invalidate edge & L1 cache for tours
+    await invalidateServerCache("tours");
+
+    return Response.json(
+      { success: true, tour: updated, source: "cloudflare-d1" },
+      { headers: { "Cache-Control": CACHE_PRESETS.NO_STORE } }
+    );
   } catch (error) {
     console.error("Failed to update tour:", error);
     return Response.json({ error: String(error) }, { status: 500 });
@@ -212,7 +252,14 @@ export async function DELETE(request: Request) {
     else return Response.json({ error: "Tour ID or slug required." }, { status: 400 });
 
     const [updated] = await db.update(tours).set({ isDeleted, updatedAt: new Date().toISOString() }).where(condition).returning();
-    return Response.json({ success: true, action: action === "restore" ? "restored" : "soft-deleted", tour: updated, source: "cloudflare-d1" });
+
+    // Invalidate edge & L1 cache for tours
+    await invalidateServerCache("tours");
+
+    return Response.json(
+      { success: true, action: action === "restore" ? "restored" : "soft-deleted", tour: updated, source: "cloudflare-d1" },
+      { headers: { "Cache-Control": CACHE_PRESETS.NO_STORE } }
+    );
   } catch (error) {
     console.error("Failed to delete tour:", error);
     return Response.json({ error: String(error) }, { status: 500 });

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { SlidersHorizontal, X } from "lucide-react";
 import { tours, type Tour } from "@/lib/data";
 import { TourCard } from "@/components/tour-card";
@@ -8,6 +8,7 @@ import { TourCardSkeleton } from "@/components/card-skeletons";
 import { BrandSelect } from "@/components/brand-select";
 import { ListPagination } from "@/components/list-pagination";
 import { PAGE_SIZES, paginate } from "@/lib/paginate";
+import { useCachedData } from "@/hooks/use-cached-data";
 import {
   TourFiltersModal,
   DEFAULT_FILTERS,
@@ -32,32 +33,9 @@ export default function ToursPage() {
   const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
   const [sort, setSort] = useState("recommended");
   const [page, setPage] = useState(1);
-  const [items, setItems] = useState<Tour[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
 
-  useEffect(() => {
-    let isMounted = true;
-    fetch("/api/tours")
-      .then((res) => res.json())
-      .then((data: any) => {
-        if (!isMounted) return;
-        if (Array.isArray(data.tours) && data.tours.length > 0) {
-          setItems(data.tours);
-        } else {
-          setItems(tours);
-        }
-      })
-      .catch((err) => {
-        console.warn("Failed to load live tours:", err);
-        if (isMounted) setItems(tours);
-      })
-      .finally(() => {
-        if (isMounted) setIsLoading(false);
-      });
-    return () => {
-      isMounted = false;
-    };
-  }, []);
+  const { data: toursPayload, isLoading } = useCachedData<{ tours?: Tour[] }>("/api/tours");
+  const items = toursPayload?.tours && toursPayload.tours.length > 0 ? toursPayload.tours : tours;
 
   const filtered = useMemo(() => {
     const list = items.filter((t) => matchesTour(t, filterValues));
@@ -66,9 +44,15 @@ export default function ToursPage() {
     );
   }, [filterValues, sort, items]);
 
-  useEffect(() => {
+  const updateFilters = (updater: TourFilterValues | ((prev: TourFilterValues) => TourFilterValues)) => {
+    setFilterValues(updater);
     setPage(1);
-  }, [filterValues, sort]);
+  };
+
+  const handleSortChange = (newSort: string) => {
+    setSort(newSort);
+    setPage(1);
+  };
 
   const pageItems = paginate(filtered, page, PAGE_SIZES.tours);
   const activeCount = countActiveFilters(filterValues);
@@ -80,7 +64,7 @@ export default function ToursPage() {
     activeTags.push({
       id: "style",
       label: `Style: ${filterValues.style}`,
-      onRemove: () => setFilterValues((prev) => ({ ...prev, style: "All journeys" })),
+      onRemove: () => updateFilters((prev) => ({ ...prev, style: "All journeys" })),
     });
   }
 
@@ -89,13 +73,13 @@ export default function ToursPage() {
     activeTags.push({
       id: "duration",
       label: `Length: ${presetLabel}`,
-      onRemove: () => setFilterValues((prev) => ({ ...prev, durationPreset: "all", minDays: "", maxDays: "" })),
+      onRemove: () => updateFilters((prev) => ({ ...prev, durationPreset: "all", minDays: "", maxDays: "" })),
     });
   } else if (filterValues.minDays || filterValues.maxDays) {
     activeTags.push({
       id: "duration-custom",
       label: `Days: ${filterValues.minDays || 1}–${filterValues.maxDays || 30}`,
-      onRemove: () => setFilterValues((prev) => ({ ...prev, minDays: "", maxDays: "" })),
+      onRemove: () => updateFilters((prev) => ({ ...prev, minDays: "", maxDays: "" })),
     });
   }
 
@@ -104,13 +88,13 @@ export default function ToursPage() {
     activeTags.push({
       id: "price",
       label: `Budget: ${priceLabel}`,
-      onRemove: () => setFilterValues((prev) => ({ ...prev, pricePreset: "all", minPrice: "", maxPrice: "" })),
+      onRemove: () => updateFilters((prev) => ({ ...prev, pricePreset: "all", minPrice: "", maxPrice: "" })),
     });
   } else if (filterValues.minPrice || filterValues.maxPrice) {
     activeTags.push({
       id: "price-custom",
       label: `USD: $${filterValues.minPrice || 0}–$${filterValues.maxPrice || "any"}`,
-      onRemove: () => setFilterValues((prev) => ({ ...prev, minPrice: "", maxPrice: "" })),
+      onRemove: () => updateFilters((prev) => ({ ...prev, minPrice: "", maxPrice: "" })),
     });
   }
 
@@ -118,7 +102,7 @@ export default function ToursPage() {
     activeTags.push({
       id: "group",
       label: `Group: ${filterValues.groupType}`,
-      onRemove: () => setFilterValues((prev) => ({ ...prev, groupType: "all" })),
+      onRemove: () => updateFilters((prev) => ({ ...prev, groupType: "all" })),
     });
   }
 
@@ -127,7 +111,7 @@ export default function ToursPage() {
     activeTags.push({
       id: "destination",
       label: `Region: ${destLabel}`,
-      onRemove: () => setFilterValues((prev) => ({ ...prev, destination: "all" })),
+      onRemove: () => updateFilters((prev) => ({ ...prev, destination: "all" })),
     });
   }
 
@@ -135,7 +119,7 @@ export default function ToursPage() {
     activeTags.push({
       id: "rating",
       label: `Rating: ${filterValues.minRating}★+`,
-      onRemove: () => setFilterValues((prev) => ({ ...prev, minRating: 0 })),
+      onRemove: () => updateFilters((prev) => ({ ...prev, minRating: 0 })),
     });
   }
 
@@ -160,7 +144,7 @@ export default function ToursPage() {
               key={pill}
               type="button"
               className={`filter-pill ${filterValues.style === pill ? "active" : ""}`}
-              onClick={() => setFilterValues((prev) => ({ ...prev, style: pill }))}
+              onClick={() => updateFilters((prev) => ({ ...prev, style: pill }))}
             >
               {pill}
             </button>
@@ -196,7 +180,7 @@ export default function ToursPage() {
             <button
               type="button"
               className="active-filters-clear"
-              onClick={() => setFilterValues(DEFAULT_FILTERS)}
+              onClick={() => updateFilters(DEFAULT_FILTERS)}
             >
               Clear all
             </button>
@@ -206,7 +190,7 @@ export default function ToursPage() {
         {/* Results Count & Sort Header */}
         <div className="results-head">
           <span>
-            {isLoading ? (
+            {isLoading && !toursPayload ? (
               <span
                 className="skeleton-shimmer skeleton-line inline-block"
                 style={{ width: "130px", height: "18px", verticalAlign: "middle" }}
@@ -221,7 +205,7 @@ export default function ToursPage() {
             <span className="font-display text-sm font-medium text-muted">Sort</span>
             <BrandSelect
               value={sort}
-              onValueChange={setSort}
+              onValueChange={handleSortChange}
               options={sortOptions}
               aria-label="Sort tours"
               className="w-46"
@@ -231,7 +215,7 @@ export default function ToursPage() {
         </div>
 
         {/* Listings, Loading Skeletons, or Empty State */}
-        {isLoading ? (
+        {isLoading && !toursPayload ? (
           <div className="listing-grid">
             {Array.from({ length: PAGE_SIZES.tours }).map((_, i) => (
               <TourCardSkeleton key={i} />
@@ -259,7 +243,7 @@ export default function ToursPage() {
             <button
               type="button"
               className="button button-dark mt-4"
-              onClick={() => setFilterValues(DEFAULT_FILTERS)}
+              onClick={() => updateFilters(DEFAULT_FILTERS)}
             >
               Clear all filters
             </button>
@@ -272,12 +256,10 @@ export default function ToursPage() {
         isOpen={isFilterModalOpen}
         onClose={() => setIsFilterModalOpen(false)}
         filters={filterValues}
-        onApply={(next) => setFilterValues(next)}
-        onReset={() => setFilterValues(DEFAULT_FILTERS)}
+        onApply={(next) => updateFilters(next)}
+        onReset={() => updateFilters(DEFAULT_FILTERS)}
         allTours={items.length > 0 ? items : tours}
       />
     </main>
   );
-
 }
-

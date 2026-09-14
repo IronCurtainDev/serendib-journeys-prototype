@@ -1,49 +1,24 @@
 "use client";
 
-import { use, useEffect, useState } from "react";
+import { use } from "react";
 import { useParams } from "next/navigation";
 import Link from "@/components/ui/link";
 import { ArrowRight, Check, MapPin, Star } from "lucide-react";
 import { RelatedToursList } from "@/components/related-tours-list";
 import { guides, type Guide } from "@/lib/data";
+import { useCachedData } from "@/hooks/use-cached-data";
 
 export default function GuidePage({ params }: { params?: Promise<{ slug: string }> | { slug: string } }) {
   const routerParams = useParams() as { slug?: string };
   const unwrappedParams = params ? (typeof (params as any)?.then === "function" ? use(params) : (params as { slug: string })) : null;
   const slug = unwrappedParams?.slug || routerParams?.slug || guides[0].slug;
 
-  const [guide, setGuide] = useState<Guide | null>(null);
-  const [notFound, setNotFound] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const { data: guideData, isLoading: loading } = useCachedData<{ guide?: Guide | null; source?: string }>(
+    `/api/guides?slug=${encodeURIComponent(slug)}`
+  );
 
-  useEffect(() => {
-    setLoading(true);
-    setNotFound(false);
-    fetch(`/api/guides?slug=${encodeURIComponent(slug)}`)
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.guide) {
-          setGuide(data.guide);
-        } else {
-          // Guide not found or soft-deleted — fall back to static data only if
-          // the static list has it (undeleted static mock); otherwise show not found.
-          const staticMatch = guides.find((g) => g.slug === slug);
-          if (staticMatch && data.source === "mock") {
-            setGuide(staticMatch);
-          } else {
-            setNotFound(true);
-          }
-        }
-      })
-      .catch((err) => {
-        console.warn("Failed to fetch live guide:", err);
-        // On network error, fall back to static data
-        const staticMatch = guides.find((g) => g.slug === slug);
-        setGuide(staticMatch ?? null);
-        if (!staticMatch) setNotFound(true);
-      })
-      .finally(() => setLoading(false));
-  }, [slug]);
+  const guide = guideData?.guide ?? (guideData?.source === "mock" ? guides.find((g) => g.slug === slug) ?? null : null);
+  const notFound = !loading && !guide;
 
   if (loading) {
     return (
