@@ -148,6 +148,7 @@ export async function invalidateServerCache(
       urlsToPurge.push(`${origin}/api/${tag}`);
       if (tag === "testimonials") {
         urlsToPurge.push(`${origin}/api/testimonials?featured=true`);
+        urlsToPurge.push(`${origin}/api/testimonials?includeDeleted=true`);
       }
       if (tag === "guides") {
         urlsToPurge.push(`${origin}/api/tours`);

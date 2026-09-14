@@ -53,7 +53,7 @@ export default function Destinations() {
           <>
             <div className="destinations-grid">
               {pageItems.map((place) => (
-                <Link href="/tours" className="destination-card" key={place.name}>
+                <Link href={`/tours?destination=${encodeURIComponent(place.name)}`} className="destination-card" key={place.name}>
                   <img src={place.image} alt={`${place.name}, Sri Lanka - ${place.copy}`} />
                   <div>
                     <p className="kicker light">{place.count}</p>

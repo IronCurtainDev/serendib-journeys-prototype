@@ -13,9 +13,9 @@ export default function Home() {
   const { data: guidesPayload, isLoading: isLoadingGuides } = useCachedData<{ guides?: Guide[] }>("/api/guides");
   const { data: testimonialsPayload, isLoading: isLoadingTestimonials } = useCachedData<{ testimonials?: Testimonial[] }>("/api/testimonials?featured=true");
 
-  const liveTours = toursPayload?.tours && toursPayload.tours.length > 0 ? toursPayload.tours : defaultTours;
-  const liveGuides = guidesPayload?.guides && guidesPayload.guides.length > 0 ? guidesPayload.guides : defaultGuides;
-  const liveTestimonials = testimonialsPayload?.testimonials && testimonialsPayload.testimonials.length > 0
+  const liveTours = Array.isArray(toursPayload?.tours) ? toursPayload.tours : defaultTours;
+  const liveGuides = Array.isArray(guidesPayload?.guides) ? guidesPayload.guides : defaultGuides;
+  const liveTestimonials = Array.isArray(testimonialsPayload?.testimonials)
     ? testimonialsPayload.testimonials
     : defaultTestimonials.filter((t) => t.isFeatured === 1);
 
@@ -132,13 +132,13 @@ export default function Home() {
         <div className="experience-grid">
           {(
             [
-              [Binoculars, "Wildlife", "Where elephants roam"],
-              [Landmark, "Living culture", "Old kingdoms, new stories"],
-              [Leaf, "Hill country", "Tea trails and cool air"],
-              [Waves, "The coast", "Salt, surf and slow days"],
+              [Binoculars, "Wildlife", "Where elephants roam", "/tours?style=Wildlife"],
+              [Landmark, "Living culture", "Old kingdoms, new stories", "/tours?style=Culture"],
+              [Leaf, "Hill country", "Tea trails and cool air", "/tours?style=Hill+country"],
+              [Waves, "The coast", "Salt, surf and slow days", "/tours?style=The+coast"],
             ] as const
-          ).map(([Icon, title, copy]) => (
-            <Link href="/tours" className="experience-item" key={title}>
+          ).map(([Icon, title, copy, href]) => (
+            <Link href={href} className="experience-item" key={title}>
               <Icon />
               <span>
                 <b>{title}</b>
@@ -240,10 +240,14 @@ export default function Home() {
             Array.from({ length: 3 }).map((_, i) => (
               <TestimonialCardSkeleton key={i} />
             ))
-          ) : (
+          ) : liveTestimonials.length > 0 ? (
             liveTestimonials.slice(0, 3).map((item) => (
               <TestimonialCard key={item.id ?? item.name} testimonial={item} />
             ))
+          ) : (
+            <div className="col-span-full py-8 text-center text-muted">
+              <p>No featured traveller stories at the moment.</p>
+            </div>
           )}
         </div>
       </section>

@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { Suspense, useMemo, useState, useEffect, useCallback } from "react";
+import { useSearchParams } from "next/navigation";
 import { SlidersHorizontal, X } from "lucide-react";
 import { tours, type Tour } from "@/lib/data";
 import { TourCard } from "@/components/tour-card";
@@ -18,9 +19,10 @@ import {
   DURATION_PRESETS,
   PRICE_PRESETS,
   DESTINATION_OPTIONS,
+  STYLE_OPTIONS,
 } from "@/components/tour-filters-modal";
 
-const topPills = ["All journeys", "Culture", "Wildlife", "Nature", "Adventure"];
+const topPills = ["All journeys", "Culture", "Wildlife", "Hill country", "The coast", "Adventure"];
 
 const sortOptions = [
   { value: "recommended", label: "Recommended" },
@@ -28,11 +30,155 @@ const sortOptions = [
   { value: "duration", label: "Shortest first" },
 ];
 
-export default function ToursPage() {
-  const [filterValues, setFilterValues] = useState<TourFilterValues>(DEFAULT_FILTERS);
+function parseFiltersFromParams(searchParams: URLSearchParams): {
+  filters: TourFilterValues;
+  sort: string;
+} {
+  const result: TourFilterValues = { ...DEFAULT_FILTERS };
+  let sort = "recommended";
+
+  // 1. Style / Category / Theme
+  const rawStyle = searchParams.get("style") || searchParams.get("category") || searchParams.get("theme");
+  if (rawStyle) {
+    const s = rawStyle.trim().toLowerCase().replace(/[-_]+/g, " ");
+    if (s === "wildlife") result.style = "Wildlife";
+    else if (s === "culture" || s === "living culture") result.style = "Culture";
+    else if (s === "hill country" || s === "highlands") result.style = "Hill country";
+    else if (s === "the coast" || s === "coast" || s === "coastal" || s === "beach") result.style = "The coast";
+    else if (s === "nature") result.style = "Nature";
+    else if (s === "adventure") result.style = "Adventure";
+    else if (s === "wellness") result.style = "Wellness";
+    else if (s === "food") result.style = "Food";
+    else {
+      const match = STYLE_OPTIONS.find((opt) => opt.toLowerCase() === s);
+      if (match) result.style = match;
+    }
+  }
+
+  // 2. Destination / Region / Where
+  const rawDest = searchParams.get("destination") || searchParams.get("region") || searchParams.get("where");
+  if (rawDest && rawDest !== "all") {
+    const d = rawDest.trim().toLowerCase().replace(/[-_]+/g, " ");
+    if (d === "south coast" || d === "coast") result.destination = "South Coast";
+    else if (d === "sigiriya") result.destination = "Sigiriya";
+    else if (d === "ella" || d === "hill country") result.destination = "Ella";
+    else if (d === "yala") result.destination = "Yala";
+    else if (d === "galle") result.destination = "Galle";
+    else if (d === "kandy") result.destination = "Kandy";
+    else if (d === "mirissa") result.destination = "Mirissa";
+    else {
+      const match = DESTINATION_OPTIONS.find(
+        (opt) => opt.id.toLowerCase() === d || opt.label.toLowerCase().includes(d)
+      );
+      if (match) result.destination = match.id;
+      else result.destination = rawDest;
+    }
+  }
+
+  // 3. Duration / Days
+  const rawDuration = searchParams.get("duration") || searchParams.get("days") || searchParams.get("length");
+  if (rawDuration && rawDuration !== "any" && rawDuration !== "all") {
+    const dur = rawDuration.trim().toLowerCase();
+    if (dur === "short" || dur === "1-3" || dur === "1_3") result.durationPreset = "1-3";
+    else if (dur === "week" || dur === "4-7" || dur === "4_7") result.durationPreset = "4-7";
+    else if (dur === "long" || dur === "8-10" || dur === "8_10") result.durationPreset = "8-10";
+    else if (dur === "11+" || dur === "11plus" || dur === "grand") result.durationPreset = "11+";
+  }
+
+  // 4. Travellers / Group
+  const rawGroup = searchParams.get("travellers") || searchParams.get("group") || searchParams.get("party");
+  if (rawGroup && rawGroup !== "all") {
+    const g = rawGroup.trim().toLowerCase();
+    if (g === "1" || g === "2" || g === "private") result.groupType = "Private";
+    else if (g === "4" || g === "small group" || g === "small-group" || g === "family") result.groupType = "Small group";
+  }
+
+  // 5. Price Preset
+  const rawPrice = searchParams.get("price") || searchParams.get("budget");
+  if (rawPrice && rawPrice !== "all") {
+    const match = PRICE_PRESETS.find((p) => p.id === rawPrice);
+    if (match) result.pricePreset = match.id;
+  }
+
+  // 6. Rating
+  const rawRating = searchParams.get("rating");
+  if (rawRating) {
+    const num = parseFloat(rawRating);
+    if (!isNaN(num) && num > 0) result.minRating = num;
+  }
+
+  // 7. Keyword search
+  const rawQ = searchParams.get("q") || searchParams.get("search");
+  if (rawQ && rawQ.trim()) {
+    result.searchQuery = rawQ.trim();
+  }
+
+  // 8. Sort
+  const rawSort = searchParams.get("sort");
+  if (rawSort && ["recommended", "price", "duration"].includes(rawSort)) {
+    sort = rawSort;
+  }
+
+  return { filters: result, sort };
+}
+
+function syncUrlWithFilters(filters: TourFilterValues, sort: string) {
+  if (typeof window === "undefined") return;
+
+  const params = new URLSearchParams();
+
+  if (filters.style && filters.style !== "All journeys") {
+    params.set("style", filters.style);
+  }
+  if (filters.destination && filters.destination !== "all") {
+    params.set("destination", filters.destination);
+  }
+  if (filters.durationPreset && filters.durationPreset !== "all") {
+    params.set("duration", filters.durationPreset);
+  }
+  if (filters.groupType && filters.groupType !== "all") {
+    params.set("group", filters.groupType);
+  }
+  if (filters.pricePreset && filters.pricePreset !== "all") {
+    params.set("price", filters.pricePreset);
+  }
+  if (filters.minRating > 0) {
+    params.set("rating", String(filters.minRating));
+  }
+  if (filters.searchQuery && filters.searchQuery.trim()) {
+    params.set("q", filters.searchQuery.trim());
+  }
+  if (sort && sort !== "recommended") {
+    params.set("sort", sort);
+  }
+
+  const queryString = params.toString();
+  const nextUrl = queryString ? `/tours?${queryString}` : "/tours";
+  window.history.replaceState(null, "", nextUrl);
+}
+
+function ToursContent() {
+  const searchParams = useSearchParams();
+
+  // Initialize filters and sort directly from URL query parameters
+  const [filterValues, setFilterValues] = useState<TourFilterValues>(() => parseFiltersFromParams(searchParams).filters);
   const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
-  const [sort, setSort] = useState("recommended");
+  const [sort, setSort] = useState<string>(() => parseFiltersFromParams(searchParams).sort);
   const [page, setPage] = useState(1);
+
+  // Sync state when external navigation events occur (e.g. browser back / forward)
+  useEffect(() => {
+    const handlePopState = () => {
+      const currentParams = new URLSearchParams(window.location.search);
+      const parsed = parseFiltersFromParams(currentParams);
+      setFilterValues(parsed.filters);
+      setSort(parsed.sort);
+      setPage(1);
+    };
+
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, []);
 
   const { data: toursPayload, isLoading } = useCachedData<{ tours?: Tour[] }>("/api/tours");
   const items = Array.isArray(toursPayload?.tours) ? toursPayload.tours : tours;
@@ -44,13 +190,21 @@ export default function ToursPage() {
     );
   }, [filterValues, sort, items]);
 
-  const updateFilters = (updater: TourFilterValues | ((prev: TourFilterValues) => TourFilterValues)) => {
-    setFilterValues(updater);
-    setPage(1);
-  };
+  const updateFilters = useCallback(
+    (updater: TourFilterValues | ((prev: TourFilterValues) => TourFilterValues)) => {
+      setFilterValues((prev) => {
+        const next = typeof updater === "function" ? updater(prev) : updater;
+        queueMicrotask(() => syncUrlWithFilters(next, sort));
+        return next;
+      });
+      setPage(1);
+    },
+    [sort]
+  );
 
   const handleSortChange = (newSort: string) => {
     setSort(newSort);
+    queueMicrotask(() => syncUrlWithFilters(filterValues, newSort));
     setPage(1);
   };
 
@@ -69,7 +223,8 @@ export default function ToursPage() {
   }
 
   if (filterValues.durationPreset !== "all") {
-    const presetLabel = DURATION_PRESETS.find((d) => d.id === filterValues.durationPreset)?.label || filterValues.durationPreset;
+    const presetLabel =
+      DURATION_PRESETS.find((d) => d.id === filterValues.durationPreset)?.label || filterValues.durationPreset;
     activeTags.push({
       id: "duration",
       label: `Length: ${presetLabel}`,
@@ -84,7 +239,8 @@ export default function ToursPage() {
   }
 
   if (filterValues.pricePreset !== "all") {
-    const priceLabel = PRICE_PRESETS.find((p) => p.id === filterValues.pricePreset)?.label || filterValues.pricePreset;
+    const priceLabel =
+      PRICE_PRESETS.find((p) => p.id === filterValues.pricePreset)?.label || filterValues.pricePreset;
     activeTags.push({
       id: "price",
       label: `Budget: ${priceLabel}`,
@@ -107,7 +263,8 @@ export default function ToursPage() {
   }
 
   if (filterValues.destination && filterValues.destination !== "all") {
-    const destLabel = DESTINATION_OPTIONS.find((d) => d.id === filterValues.destination)?.label || filterValues.destination;
+    const destLabel =
+      DESTINATION_OPTIONS.find((d) => d.id === filterValues.destination)?.label || filterValues.destination;
     activeTags.push({
       id: "destination",
       label: `Region: ${destLabel}`,
@@ -120,6 +277,14 @@ export default function ToursPage() {
       id: "rating",
       label: `Rating: ${filterValues.minRating}★+`,
       onRemove: () => updateFilters((prev) => ({ ...prev, minRating: 0 })),
+    });
+  }
+
+  if (filterValues.searchQuery && filterValues.searchQuery.trim()) {
+    activeTags.push({
+      id: "search",
+      label: `Search: "${filterValues.searchQuery}"`,
+      onRemove: () => updateFilters((prev) => ({ ...prev, searchQuery: "" })),
     });
   }
 
@@ -139,16 +304,28 @@ export default function ToursPage() {
       <section className="content-wrap">
         {/* Top Filter Bar */}
         <div className="filter-bar" aria-label="Filter tours">
-          {topPills.map((pill) => (
-            <button
-              key={pill}
-              type="button"
-              className={`filter-pill ${filterValues.style === pill ? "active" : ""}`}
-              onClick={() => updateFilters((prev) => ({ ...prev, style: pill }))}
-            >
-              {pill}
-            </button>
-          ))}
+          {topPills.map((pill) => {
+            const isPillActive =
+              pill === "All journeys"
+                ? !filterValues.style || filterValues.style === "All journeys"
+                : filterValues.style === pill;
+
+            return (
+              <button
+                key={pill}
+                type="button"
+                className={`filter-pill ${isPillActive ? "active" : ""}`}
+                onClick={() =>
+                  updateFilters((prev) => ({
+                    ...prev,
+                    style: pill === "All journeys" ? "All journeys" : pill,
+                  }))
+                }
+              >
+                {pill}
+              </button>
+            );
+          })}
           <button
             type="button"
             className={`filter-pill ${activeCount > 0 ? "active" : ""}`}
@@ -261,5 +438,44 @@ export default function ToursPage() {
         allTours={items.length > 0 ? items : tours}
       />
     </main>
+  );
+}
+
+function ToursLoadingFallback() {
+  return (
+    <main>
+      <section className="page-hero">
+        <div>
+          <p className="kicker">Curated Sri Lanka tours</p>
+          <h1>Find your journey</h1>
+        </div>
+        <p className="max-w-136 leading-relaxed text-muted">
+          Private and small-group routes shaped by local knowledge. Every itinerary can be adjusted around your dates and
+          pace.
+        </p>
+      </section>
+      <section className="content-wrap">
+        <div className="filter-bar" aria-label="Filter tours">
+          {topPills.map((pill) => (
+            <button key={pill} type="button" className="filter-pill">
+              {pill}
+            </button>
+          ))}
+        </div>
+        <div className="listing-grid">
+          {Array.from({ length: PAGE_SIZES.tours }).map((_, i) => (
+            <TourCardSkeleton key={i} />
+          ))}
+        </div>
+      </section>
+    </main>
+  );
+}
+
+export default function ToursPage() {
+  return (
+    <Suspense fallback={<ToursLoadingFallback />}>
+      <ToursContent />
+    </Suspense>
   );
 }

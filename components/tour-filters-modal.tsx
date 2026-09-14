@@ -15,6 +15,7 @@ export interface TourFilterValues {
   groupType: string;
   destination: string;
   minRating: number;
+  searchQuery?: string;
 }
 
 export const DEFAULT_FILTERS: TourFilterValues = {
@@ -28,12 +29,15 @@ export const DEFAULT_FILTERS: TourFilterValues = {
   groupType: "all",
   destination: "all",
   minRating: 0,
+  searchQuery: "",
 };
 
 export const STYLE_OPTIONS = [
   "All journeys",
   "Culture",
   "Wildlife",
+  "Hill country",
+  "The coast",
   "Nature",
   "Adventure",
   "Wellness",
@@ -61,7 +65,8 @@ export const DESTINATION_OPTIONS = [
   { id: "all", label: "All Sri Lanka" },
   { id: "Sigiriya", label: "Sigiriya & Cultural Triangle" },
   { id: "Ella", label: "Ella & Hill Country" },
-  { id: "Yala", label: "Yala & South Coast" },
+  { id: "Yala", label: "Yala & Wildlife Parks" },
+  { id: "South Coast", label: "South Coast & Beaches" },
   { id: "Galle", label: "Galle & Coast" },
   { id: "Kandy", label: "Kandy & Tea Country" },
   { id: "Mirissa", label: "Mirissa & Southern Beaches" },
@@ -80,12 +85,57 @@ export const RATING_OPTIONS = [
 ];
 
 export function matchesTour(t: Tour, f: TourFilterValues): boolean {
-  // 1. Style filter
+  // 1. Style / Theme filter
   if (f.style && f.style !== "All journeys") {
     const s = f.style.toLowerCase();
-    const styleMatches = (t.style || "").toLowerCase() === s;
-    const eyebrowMatches = (t.eyebrow || "").toLowerCase().includes(s);
-    if (!styleMatches && !eyebrowMatches) return false;
+    if (s === "hill country" || s === "hill-country") {
+      const dest = (t.destination || "").toLowerCase();
+      const title = (t.title || "").toLowerCase();
+      const blurb = (t.blurb || "").toLowerCase();
+      const style = (t.style || "").toLowerCase();
+      const eyebrow = (t.eyebrow || "").toLowerCase();
+      const isHill =
+        dest.includes("ella") ||
+        dest.includes("kandy") ||
+        dest.includes("nuwara eliya") ||
+        dest.includes("horton") ||
+        dest.includes("knuckles") ||
+        style === "nature" ||
+        eyebrow.includes("rail") ||
+        eyebrow.includes("nature") ||
+        title.includes("tea country") ||
+        blurb.includes("tea") ||
+        blurb.includes("highland");
+      if (!isHill) return false;
+    } else if (s === "the coast" || s === "coast" || s === "beach") {
+      const dest = (t.destination || "").toLowerCase();
+      const title = (t.title || "").toLowerCase();
+      const blurb = (t.blurb || "").toLowerCase();
+      const style = (t.style || "").toLowerCase();
+      const eyebrow = (t.eyebrow || "").toLowerCase();
+      const isCoast =
+        style === "beach" ||
+        eyebrow.includes("coast") ||
+        eyebrow.includes("beach") ||
+        eyebrow.includes("ocean") ||
+        eyebrow.includes("lagoon") ||
+        dest.includes("galle") ||
+        dest.includes("mirissa") ||
+        dest.includes("bentota") ||
+        dest.includes("tangalle") ||
+        dest.includes("pasikudah") ||
+        dest.includes("arugam") ||
+        dest.includes("coast") ||
+        title.includes("coast") ||
+        title.includes("beach") ||
+        blurb.includes("ocean") ||
+        blurb.includes("beach");
+      if (!isCoast) return false;
+    } else {
+      const styleMatches = (t.style || "").toLowerCase() === s;
+      const eyebrowMatches = (t.eyebrow || "").toLowerCase().includes(s);
+      if (!styleMatches && !eyebrowMatches) return false;
+    }
   }
 
   // 2. Duration filter
@@ -108,21 +158,49 @@ export function matchesTour(t: Tour, f: TourFilterValues): boolean {
 
   // 4. Group type filter
   if (f.groupType && f.groupType !== "all") {
-    const groupVal = (t.group || (t as any).groupType || "").toLowerCase();
+    const groupVal = (t.group || (t as { groupType?: string }).groupType || "").toLowerCase();
     if (!groupVal.includes(f.groupType.toLowerCase())) return false;
   }
 
   // 5. Destination filter
   if (f.destination && f.destination !== "all") {
     const d = f.destination.toLowerCase();
-    const destMatch = (t.destination || "").toLowerCase().includes(d);
-    const titleMatch = (t.title || "").toLowerCase().includes(d);
-    const blurbMatch = (t.blurb || "").toLowerCase().includes(d);
-    if (!destMatch && !titleMatch && !blurbMatch) return false;
+    if (d === "south coast" || d === "south-coast") {
+      const dest = (t.destination || "").toLowerCase();
+      const isSouthCoast =
+        dest.includes("galle") ||
+        dest.includes("mirissa") ||
+        dest.includes("tangalle") ||
+        dest.includes("bentota") ||
+        dest.includes("yala");
+      if (!isSouthCoast) return false;
+    } else {
+      const destMatch = (t.destination || "").toLowerCase().includes(d);
+      const titleMatch = (t.title || "").toLowerCase().includes(d);
+      const blurbMatch = (t.blurb || "").toLowerCase().includes(d);
+      if (!destMatch && !titleMatch && !blurbMatch) return false;
+    }
   }
 
   // 6. Rating filter
   if (f.minRating > 0 && (t.rating || 0) < f.minRating) return false;
+
+  // 7. Keyword search filter
+  if (f.searchQuery && f.searchQuery.trim()) {
+    const q = f.searchQuery.toLowerCase().trim();
+    const haystack = [
+      t.title,
+      t.blurb,
+      t.destination,
+      t.style,
+      t.eyebrow,
+      t.badge,
+    ]
+      .filter(Boolean)
+      .join(" ")
+      .toLowerCase();
+    if (!haystack.includes(q)) return false;
+  }
 
   return true;
 }
@@ -135,6 +213,7 @@ export function countActiveFilters(f: TourFilterValues): number {
   if (f.groupType && f.groupType !== "all") count++;
   if (f.destination && f.destination !== "all") count++;
   if (f.minRating > 0) count++;
+  if (f.searchQuery && f.searchQuery.trim()) count++;
   return count;
 }
 
@@ -156,13 +235,13 @@ export function TourFiltersModal({
   allTours,
 }: TourFiltersModalProps) {
   const [draft, setDraft] = useState<TourFilterValues>(filters);
+  const [prevFilters, setPrevFilters] = useState<TourFilterValues>(filters);
 
-  // Sync draft with current filters when modal opens
-  useEffect(() => {
-    if (isOpen) {
-      setDraft(filters);
-    }
-  }, [isOpen, filters]);
+  // Sync draft during render when filters prop changes (official React pattern)
+  if (filters !== prevFilters) {
+    setPrevFilters(filters);
+    setDraft(filters);
+  }
 
   // Lock body scroll and handle Escape key
   useEffect(() => {

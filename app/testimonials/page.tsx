@@ -16,7 +16,7 @@ export default function TestimonialsPage() {
 
   const { data: payload, isLoading } = useCachedData<{ testimonials?: Testimonial[] }>("/api/testimonials");
 
-  const rawTestimonials = Array.isArray(payload?.testimonials) && payload.testimonials.length > 0
+  const rawTestimonials = Array.isArray(payload?.testimonials)
     ? payload.testimonials
     : defaultTestimonials;
 
