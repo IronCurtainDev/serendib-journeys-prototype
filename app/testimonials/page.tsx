@@ -43,6 +43,14 @@ export default function TestimonialsPage() {
     });
   }, [rawTestimonials, activeFilter, searchQuery]);
 
+  const averageRating = useMemo(() => {
+    const active = rawTestimonials.filter((t) => (t.isDeleted ?? 0) === 0);
+    if (active.length === 0) return "5.0";
+    const sum = active.reduce((acc, curr) => acc + (Number(curr.rating) || 5), 0);
+    const avg = sum / active.length;
+    return avg.toFixed(1);
+  }, [rawTestimonials]);
+
   const pagedItems = paginate(filtered, page, PAGE_SIZES.testimonials);
 
   return (
@@ -66,7 +74,7 @@ export default function TestimonialsPage() {
             <Star size={20} fill="#d97706" color="#d97706" />
           </div>
           <div>
-            <b>4.95 / 5.0</b>
+            <b>{averageRating} / 5.0</b>
             <span>Average traveller rating</span>
           </div>
         </div>

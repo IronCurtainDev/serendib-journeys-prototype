@@ -55,7 +55,7 @@ export default function TestimonialsLayout({ children }: { children: React.React
     name: "Serendib Journeys",
     aggregateRating: {
       "@type": "AggregateRating",
-      ratingValue: "4.95",
+      ratingValue: "5.0",
       reviewCount: "350",
       bestRating: "5",
       worstRating: "1",

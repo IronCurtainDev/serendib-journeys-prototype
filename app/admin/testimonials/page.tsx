@@ -5,7 +5,6 @@ import {
   AlertCircle,
   CheckCircle2,
   ExternalLink,
-  MessageSquareQuote,
   Pencil,
   Plus,
   RotateCcw,
@@ -35,24 +34,8 @@ export default function AdminTestimonialsPage() {
   const [submitting, setSubmitting] = useState(false);
   const [notification, setNotification] = useState<{ type: "success" | "error"; message: string } | null>(null);
 
-  // Form state
-  const [formData, setFormData] = useState<Partial<Testimonial>>({
-    name: "",
-    country: "United Kingdom",
-    avatar: "",
-    tourSlug: "",
-    tourTitle: "",
-    guideName: "",
-    rating: 5,
-    title: "",
-    content: "",
-    travelDate: "",
-    isFeatured: 0,
-    sortOrder: 0,
-  });
-
-  function notify(message: string, type: "success" | "error" = "success") {
-    setNotification({ type, message });
+  function notify(msg: string, type: "success" | "error" = "success") {
+    setNotification({ type, message: msg });
     setTimeout(() => setNotification(null), 4500);
   }
 
@@ -64,14 +47,14 @@ export default function AdminTestimonialsPage() {
       if (Array.isArray(data.testimonials)) {
         setTestimonials(data.testimonials);
       }
-    } catch (e) {
-      notify("Failed to load testimonials from database", "error");
+    } catch {
+      notify("Failed to load testimonials from D1", "error");
     } finally {
       setLoading(false);
     }
   }
 
-  async function loadToursAndGuides() {
+  async function loadCatalog() {
     try {
       const [toursRes, guidesRes] = await Promise.all([
         fetch("/api/tours?includeDeleted=true"),
@@ -88,7 +71,7 @@ export default function AdminTestimonialsPage() {
 
   useEffect(() => {
     loadTestimonials();
-    loadToursAndGuides();
+    loadCatalog();
   }, []);
 
   const activeCount = testimonials.filter((t) => (t.isDeleted ?? 0) === 0).length;
@@ -97,8 +80,9 @@ export default function AdminTestimonialsPage() {
 
   const filtered = useMemo(() => {
     return testimonials.filter((t) => {
-      const q = search.toLowerCase();
-      const matchSearch =
+      const q = search.toLowerCase().trim();
+      const matchesSearch =
+        !q ||
         t.name.toLowerCase().includes(q) ||
         t.title.toLowerCase().includes(q) ||
         t.content.toLowerCase().includes(q) ||
@@ -106,7 +90,7 @@ export default function AdminTestimonialsPage() {
         (t.tourTitle && t.tourTitle.toLowerCase().includes(q)) ||
         (t.guideName && t.guideName.toLowerCase().includes(q));
 
-      if (!matchSearch) return false;
+      if (!matchesSearch) return false;
 
       if (filter === "active") return (t.isDeleted ?? 0) === 0;
       if (filter === "featured") return (t.isDeleted ?? 0) === 0 && t.isFeatured === 1;
@@ -116,42 +100,6 @@ export default function AdminTestimonialsPage() {
   }, [testimonials, search, filter]);
 
   const paged = paginate(filtered, page, PAGE_SIZES.adminTable);
-
-  function openCreateModal() {
-    setFormData({
-      name: "",
-      country: "United Kingdom",
-      avatar: "",
-      tourSlug: tours[0]?.slug || "",
-      tourTitle: tours[0]?.title || "",
-      guideName: guides[0]?.name || "",
-      rating: 5,
-      title: "",
-      content: "",
-      travelDate: "March 2026",
-      isFeatured: 0,
-      sortOrder: (testimonials.length + 1) * 10,
-    });
-    setIsCreating(true);
-    setEditingItem(null);
-  }
-
-  function openEditModal(item: Testimonial) {
-    setFormData({
-      ...item,
-    });
-    setEditingItem(item);
-    setIsCreating(false);
-  }
-
-  function handleTourSelect(slug: string) {
-    const selected = tours.find((t) => t.slug === slug);
-    setFormData((prev) => ({
-      ...prev,
-      tourSlug: slug,
-      tourTitle: selected ? selected.title : prev.tourTitle,
-    }));
-  }
 
   async function handleToggleFeatured(item: Testimonial) {
     const nextFeatured = item.isFeatured === 1 ? 0 : 1;
@@ -165,7 +113,7 @@ export default function AdminTestimonialsPage() {
         invalidateClientCache("/api/testimonials");
         notify(
           nextFeatured === 1
-            ? `"${item.name}" is now featured on the homepage showcase!`
+            ? `"${item.name}" highlighted on homepage showcase!`
             : `"${item.name}" removed from homepage featured list.`
         );
         await loadTestimonials();
@@ -178,17 +126,17 @@ export default function AdminTestimonialsPage() {
   }
 
   async function handleSoftDelete(item: Testimonial) {
-    const isSoftDeleted = (item.isDeleted ?? 0) === 1;
+    const isRestoring = (item.isDeleted ?? 0) === 1;
     try {
-      const url = `/api/testimonials?id=${item.id}${isSoftDeleted ? "&action=restore" : ""}`;
+      const url = `/api/testimonials?id=${item.id}${isRestoring ? "&action=restore" : ""}`;
       const res = await fetch(url, { method: "DELETE" });
       const data = await res.json();
       if (res.ok) {
         invalidateClientCache("/api/testimonials");
         notify(
-          isSoftDeleted
+          isRestoring
             ? `Testimonial by "${item.name}" restored!`
-            : `Testimonial by "${item.name}" archived/hidden from website.`
+            : `Testimonial by "${item.name}" archived (hidden from frontend).`
         );
         await loadTestimonials();
       } else {
@@ -200,14 +148,14 @@ export default function AdminTestimonialsPage() {
   }
 
   async function handlePermanentDelete(item: Testimonial) {
-    if (!confirm(`Permanently delete testimonial from "${item.name}"? This cannot be undone.`)) {
+    if (!confirm(`Permanently remove testimonial from "${item.name}"? This cannot be undone.`)) {
       return;
     }
     try {
       const res = await fetch(`/api/testimonials?id=${item.id}&action=permanent`, { method: "DELETE" });
       if (res.ok) {
         invalidateClientCache("/api/testimonials");
-        notify(`Testimonial permanently removed.`);
+        notify("Testimonial permanently deleted.");
         await loadTestimonials();
       } else {
         notify("Permanent deletion failed", "error");
@@ -217,13 +165,7 @@ export default function AdminTestimonialsPage() {
     }
   }
 
-  async function handleSave(e: React.FormEvent) {
-    e.preventDefault();
-    if (!formData.name?.trim() || !formData.title?.trim() || !formData.content?.trim()) {
-      notify("Please provide reviewer name, title, and content.", "error");
-      return;
-    }
-
+  async function handleSave(formData: Partial<Testimonial>) {
     setSubmitting(true);
     try {
       if (isCreating) {
@@ -265,104 +207,69 @@ export default function AdminTestimonialsPage() {
   }
 
   return (
-    <div className="admin-page-container">
+    <div className="admin-card">
       {notification && (
         <div
-          className={`notification-toast ${notification.type}`}
-          role="status"
           style={{
-            position: "fixed",
-            bottom: "2rem",
-            right: "2rem",
-            zIndex: 9999,
             display: "flex",
             alignItems: "center",
-            gap: "0.75rem",
-            padding: "0.85rem 1.25rem",
+            justifyContent: "space-between",
+            padding: "0.75rem 1rem",
             borderRadius: "8px",
-            background: notification.type === "success" ? "var(--forest, #183B2B)" : "#b91c1c",
-            color: "#fff",
-            boxShadow: "0 10px 30px rgba(0,0,0,0.2)",
-            fontSize: "0.9rem",
+            marginBottom: "1.25rem",
+            background: notification.type === "success" ? "#ecfdf5" : "#fef2f2",
+            border: `1px solid ${notification.type === "success" ? "#a7f3d0" : "#fecaca"}`,
+            color: notification.type === "success" ? "#065f46" : "#991b1b",
+            fontSize: "14px",
             fontWeight: 500,
           }}
         >
-          {notification.type === "success" ? <CheckCircle2 size={18} /> : <AlertCircle size={18} />}
-          <span>{notification.message}</span>
+          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+            {notification.type === "success" ? <CheckCircle2 size={18} /> : <AlertCircle size={18} />}
+            <span>{notification.message}</span>
+          </div>
+          <button
+            onClick={() => setNotification(null)}
+            style={{ background: "none", border: "none", cursor: "pointer", color: "inherit", padding: 0 }}
+          >
+            <X size={16} />
+          </button>
         </div>
       )}
 
-      {/* Header with Title & Action */}
-      <div className="admin-page-header">
+      {/* Header */}
+      <div className="results-head">
         <div>
-          <p className="kicker">Client Reviews & Stories</p>
-          <h1 style={{ margin: 0 }}>Traveller Testimonials</h1>
-          <p style={{ color: "#66716d", margin: "0.35rem 0 0", fontSize: "0.9rem" }}>
-            Curate verified guest reviews, feature standout stories on the homepage, and maintain D1 records.
-          </p>
+          <h2>Testimonials Workspace (Route: /admin/testimonials)</h2>
+          <span>
+            {activeCount} active · {featuredCount} featured on homepage · {archivedCount} archived · Synced with D1 &amp; /testimonials
+          </span>
         </div>
-        <div style={{ display: "flex", gap: "0.75rem", alignItems: "center" }}>
+        <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
           <Link
             href="/testimonials"
             target="_blank"
             className="button button-outline"
             style={{ textDecoration: "none", gap: "6px" }}
           >
-            <ExternalLink size={15} /> View Live Page
+            <ExternalLink size={14} /> View Live Page
           </Link>
           <button
-            onClick={openCreateModal}
-            className="button button-sun"
-            style={{ display: "flex", alignItems: "center", gap: "6px" }}
+            className="button button-dark"
+            onClick={() => {
+              setIsCreating(true);
+              setEditingItem(null);
+            }}
           >
-            <Plus size={17} /> Add Testimonial
+            <Plus size={16} /> Add Testimonial
           </button>
         </div>
       </div>
 
       {/* Filter and Search Bar */}
       <div className="admin-filter-bar">
-        <div className="admin-filter-tabs">
-          <button
-            className={`filter-tab ${filter === "all" ? "active" : ""}`}
-            onClick={() => {
-              setFilter("all");
-              setPage(1);
-            }}
-          >
-            All ({testimonials.length})
-          </button>
-          <button
-            className={`filter-tab ${filter === "active" ? "active" : ""}`}
-            onClick={() => {
-              setFilter("active");
-              setPage(1);
-            }}
-          >
-            Active ({activeCount})
-          </button>
-          <button
-            className={`filter-tab ${filter === "featured" ? "active" : ""}`}
-            onClick={() => {
-              setFilter("featured");
-              setPage(1);
-            }}
-          >
-            <Sparkles size={14} style={{ display: "inline", verticalAlign: "-2px" }} /> Featured ({featuredCount})
-          </button>
-          <button
-            className={`filter-tab ${filter === "archived" ? "active" : ""}`}
-            onClick={() => {
-              setFilter("archived");
-              setPage(1);
-            }}
-          >
-            Archived ({archivedCount})
-          </button>
-        </div>
-
-        <div className="admin-search-wrap">
-          <Search size={16} className="search-icon" />
+        <div className="admin-search-input">
+          <Search size={15} color="#9ca3af" />
           <input
             type="text"
             placeholder="Search by traveller, tour, guide, review..."
@@ -371,48 +278,80 @@ export default function AdminTestimonialsPage() {
               setSearch(e.target.value);
               setPage(1);
             }}
-            className="admin-search-input"
           />
+        </div>
+        <div className="admin-tabs-pill">
+          <button className={filter === "all" ? "active" : ""} onClick={() => { setFilter("all"); setPage(1); }}>
+            All ({testimonials.length})
+          </button>
+          <button className={filter === "active" ? "active" : ""} onClick={() => { setFilter("active"); setPage(1); }}>
+            Active ({activeCount})
+          </button>
+          <button className={filter === "featured" ? "active" : ""} onClick={() => { setFilter("featured"); setPage(1); }}>
+            ★ Featured ({featuredCount})
+          </button>
+          <button className={filter === "archived" ? "active" : ""} onClick={() => { setFilter("archived"); setPage(1); }}>
+            Archived ({archivedCount})
+          </button>
         </div>
       </div>
 
-      {/* Main Testimonials Table */}
-      <div className="admin-card" style={{ padding: 0, overflow: "hidden", marginTop: "1rem" }}>
-        <div className="booking-table-wrap">
-          <table className="booking-table">
-            <thead>
+      {/* Testimonials Table */}
+      <div className="booking-table-wrap">
+        <table className="booking-table">
+          <thead>
+            <tr>
+              <th style={{ width: "24%" }}>Traveller</th>
+              <th style={{ width: "34%" }}>Review &amp; Rating</th>
+              <th style={{ width: "18%" }}>Journey &amp; Guide</th>
+              <th style={{ width: "12%" }}>Homepage</th>
+              <th style={{ width: "12%", textAlign: "right" }}>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {loading ? (
               <tr>
-                <th style={{ width: "24%" }}>Traveller</th>
-                <th style={{ width: "32%" }}>Rating & Review</th>
-                <th style={{ width: "20%" }}>Journey & Guide</th>
-                <th style={{ width: "12%" }}>Homepage</th>
-                <th style={{ width: "12%", textAlign: "right" }}>Actions</th>
+                <td colSpan={5} style={{ textAlign: "center", padding: "2.5rem", color: "#6b7280" }}>
+                  Loading testimonials from Cloudflare D1...
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              {loading ? (
-                <tr>
-                  <td colSpan={5} style={{ textAlign: "center", padding: "3rem", color: "#666" }}>
-                    Loading testimonials from Cloudflare D1...
-                  </td>
-                </tr>
-              ) : paged.length === 0 ? (
-                <tr>
-                  <td colSpan={5} style={{ textAlign: "center", padding: "3rem", color: "#666" }}>
-                    No testimonials matching this view. Click &quot;Add Testimonial&quot; to create one.
-                  </td>
-                </tr>
-              ) : (
-                paged.map((item) => {
-                  const isArchived = (item.isDeleted ?? 0) === 1;
-                  return (
-                    <tr key={item.id} style={{ opacity: isArchived ? 0.6 : 1 }}>
-                      <td>
-                        <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+            ) : paged.length === 0 ? (
+              <tr>
+                <td colSpan={5} style={{ textAlign: "center", padding: "2.5rem", color: "#6b7280" }}>
+                  No testimonials matching filter. Click &quot;Add Testimonial&quot; to add one.
+                </td>
+              </tr>
+            ) : (
+              paged.map((item) => {
+                const isArchived = (item.isDeleted ?? 0) === 1;
+                const initials = item.name
+                  .split(" ")
+                  .filter(Boolean)
+                  .slice(0, 2)
+                  .map((w) => w[0])
+                  .join("")
+                  .toUpperCase();
+
+                return (
+                  <tr key={item.id} style={{ opacity: isArchived ? 0.6 : 1 }}>
+                    {/* Traveller Info */}
+                    <td>
+                      <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                        {item.avatar ? (
+                          <img
+                            src={item.avatar}
+                            alt={item.name}
+                            className="admin-thumb"
+                            style={{ borderRadius: "50%" }}
+                            onError={(e) => {
+                              (e.target as HTMLImageElement).src =
+                                "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=300&q=80";
+                            }}
+                          />
+                        ) : (
                           <div
+                            className="admin-thumb"
                             style={{
-                              width: "38px",
-                              height: "38px",
                               borderRadius: "50%",
                               background: "var(--forest, #183B2B)",
                               color: "#fff",
@@ -420,427 +359,363 @@ export default function AdminTestimonialsPage() {
                               placeItems: "center",
                               fontWeight: 700,
                               fontSize: "13px",
-                              overflow: "hidden",
-                              flexShrink: 0,
                             }}
                           >
-                            {item.avatar ? (
-                              <img
-                                src={item.avatar}
-                                alt={item.name}
-                                style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                              />
-                            ) : (
-                              item.name.slice(0, 2).toUpperCase()
-                            )}
-                          </div>
-                          <div>
-                            <b style={{ color: "var(--ink, #1f2937)", display: "block", fontSize: "0.95rem" }}>
-                              {item.name}
-                            </b>
-                            <span style={{ fontSize: "0.78rem", color: "#66716d" }}>
-                              {item.country} {item.travelDate ? `· ${item.travelDate}` : ""}
-                            </span>
-                          </div>
-                        </div>
-                      </td>
-
-                      <td>
-                        <div style={{ display: "flex", alignItems: "center", gap: "3px", marginBottom: "3px" }}>
-                          {Array.from({ length: 5 }).map((_, i) => (
-                            <Star
-                              key={i}
-                              size={13}
-                              fill={i < Math.round(item.rating) ? "#d97706" : "none"}
-                              color={i < Math.round(item.rating) ? "#d97706" : "#cbd5e1"}
-                            />
-                          ))}
-                          <span style={{ fontSize: "0.75rem", fontWeight: 700, marginLeft: "4px", color: "#d97706" }}>
-                            {Number(item.rating).toFixed(1)}
-                          </span>
-                        </div>
-                        <div style={{ fontWeight: 600, fontSize: "0.9rem", color: "var(--forest)" }}>
-                          &ldquo;{item.title}&rdquo;
-                        </div>
-                        <div
-                          style={{
-                            fontSize: "0.8rem",
-                            color: "#555",
-                            marginTop: "3px",
-                            display: "-webkit-box",
-                            WebkitLineClamp: 2,
-                            WebkitBoxOrient: "vertical",
-                            overflow: "hidden",
-                          }}
-                        >
-                          {item.content}
-                        </div>
-                      </td>
-
-                      <td>
-                        <div style={{ fontSize: "0.85rem", fontWeight: 600, color: "var(--ink)" }}>
-                          {item.tourTitle || "Custom Private Journey"}
-                        </div>
-                        {item.guideName && (
-                          <div style={{ fontSize: "0.78rem", color: "#66716d", marginTop: "2px" }}>
-                            Guide: <b>{item.guideName}</b>
+                            {initials || "TR"}
                           </div>
                         )}
-                      </td>
-
-                      <td>
-                        <button
-                          type="button"
-                          onClick={() => handleToggleFeatured(item)}
-                          disabled={isArchived}
-                          style={{
-                            display: "inline-flex",
-                            alignItems: "center",
-                            gap: "5px",
-                            padding: "4px 9px",
-                            borderRadius: "14px",
-                            fontSize: "0.75rem",
-                            fontWeight: 600,
-                            cursor: isArchived ? "not-allowed" : "pointer",
-                            border: item.isFeatured === 1 ? "1px solid #f59e0b" : "1px solid #e2e8f0",
-                            background: item.isFeatured === 1 ? "#fef3c7" : "#f8fafc",
-                            color: item.isFeatured === 1 ? "#92400e" : "#64748b",
-                            transition: "all 0.2s ease",
-                          }}
-                          title="Click to toggle featured on homepage"
-                        >
-                          <Sparkles size={13} fill={item.isFeatured === 1 ? "currentColor" : "none"} />
-                          {item.isFeatured === 1 ? "Featured" : "Standard"}
-                        </button>
-                      </td>
-
-                      <td style={{ textAlign: "right" }}>
-                        <div style={{ display: "inline-flex", gap: "6px" }}>
-                          <button
-                            onClick={() => openEditModal(item)}
-                            title="Edit Testimonial"
-                            style={{
-                              padding: "6px",
-                              borderRadius: "6px",
-                              border: "1px solid #e2e8f0",
-                              background: "#fff",
-                              color: "#1e293b",
-                              cursor: "pointer",
-                            }}
-                          >
-                            <Pencil size={15} />
-                          </button>
-
-                          <button
-                            onClick={() => handleSoftDelete(item)}
-                            title={isArchived ? "Restore Testimonial" : "Archive (Soft Delete)"}
-                            style={{
-                              padding: "6px",
-                              borderRadius: "6px",
-                              border: "1px solid #e2e8f0",
-                              background: "#fff",
-                              color: isArchived ? "#15803d" : "#b91c1c",
-                              cursor: "pointer",
-                            }}
-                          >
-                            {isArchived ? <RotateCcw size={15} /> : <Trash2 size={15} />}
-                          </button>
-
-                          {isArchived && (
-                            <button
-                              onClick={() => handlePermanentDelete(item)}
-                              title="Permanently Delete from Database"
-                              style={{
-                                padding: "6px",
-                                borderRadius: "6px",
-                                border: "1px solid #fecaca",
-                                background: "#fee2e2",
-                                color: "#b91c1c",
-                                cursor: "pointer",
-                              }}
-                            >
-                              <X size={15} />
-                            </button>
-                          )}
+                        <div>
+                          <b>{item.name}</b>
+                          <br />
+                          <small style={{ color: "#6b7280" }}>
+                            {item.country} {item.travelDate ? `· ${item.travelDate}` : ""}
+                          </small>
                         </div>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
+                      </div>
+                    </td>
 
-        <ListPagination
-          page={page}
-          totalItems={filtered.length}
-          pageSize={PAGE_SIZES.adminTable}
-          onPageChange={setPage}
-          label="testimonials"
-        />
+                    {/* Review Rating & Content */}
+                    <td>
+                      <div style={{ display: "flex", alignItems: "center", gap: "4px", marginBottom: "3px" }}>
+                        <span style={{ color: "#d97706", fontWeight: 700, fontSize: "0.85rem" }}>
+                          ★ {Number(item.rating).toFixed(1)}
+                        </span>
+                        <span style={{ fontSize: "0.88rem", fontWeight: 600, color: "var(--forest, #183B2B)" }}>
+                          &ldquo;{item.title}&rdquo;
+                        </span>
+                      </div>
+                      <div
+                        style={{
+                          fontSize: "0.82rem",
+                          color: "#4b5563",
+                          lineHeight: 1.45,
+                          display: "-webkit-box",
+                          WebkitLineClamp: 2,
+                          WebkitBoxOrient: "vertical",
+                          overflow: "hidden",
+                        }}
+                      >
+                        {item.content}
+                      </div>
+                    </td>
+
+                    {/* Journey & Guide */}
+                    <td>
+                      <b>{item.tourTitle || "Custom Journey"}</b>
+                      {item.guideName && (
+                        <>
+                          <br />
+                          <small style={{ color: "#6b7280" }}>Guide: {item.guideName}</small>
+                        </>
+                      )}
+                    </td>
+
+                    {/* Homepage Featured Toggle */}
+                    <td>
+                      <button
+                        className="admin-action-btn"
+                        onClick={() => handleToggleFeatured(item)}
+                        disabled={isArchived}
+                        style={{
+                          cursor: isArchived ? "not-allowed" : "pointer",
+                          background: item.isFeatured === 1 ? "#fef3c7" : "#fff",
+                          borderColor: item.isFeatured === 1 ? "#f59e0b" : "#d1dbd4",
+                          color: item.isFeatured === 1 ? "#92400e" : "#4b5563",
+                          fontWeight: item.isFeatured === 1 ? 600 : 500,
+                        }}
+                        title="Click to toggle featured on homepage"
+                      >
+                        <Sparkles size={12} fill={item.isFeatured === 1 ? "currentColor" : "none"} />
+                        {item.isFeatured === 1 ? "Featured" : "Standard"}
+                      </button>
+                    </td>
+
+                    {/* Actions */}
+                    <td>
+                      <div style={{ display: "flex", gap: "6px", justifyContent: "flex-end" }}>
+                        <button
+                          className="admin-action-btn edit"
+                          onClick={() => {
+                            setEditingItem(item);
+                            setIsCreating(false);
+                          }}
+                          title="Edit Testimonial"
+                        >
+                          <Pencil size={13} /> Edit
+                        </button>
+                        <button
+                          className={`admin-action-btn ${isArchived ? "restore" : "delete"}`}
+                          onClick={() => handleSoftDelete(item)}
+                          title={isArchived ? "Restore Testimonial" : "Archive Testimonial"}
+                        >
+                          {isArchived ? (
+                            <>
+                              <RotateCcw size={13} /> Restore
+                            </>
+                          ) : (
+                            <>
+                              <Trash2 size={13} /> Archive
+                            </>
+                          )}
+                        </button>
+                        {isArchived && (
+                          <button
+                            className="admin-action-btn delete"
+                            onClick={() => handlePermanentDelete(item)}
+                            title="Permanently remove from D1"
+                          >
+                            <X size={13} /> Delete
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })
+            )}
+          </tbody>
+        </table>
       </div>
 
-      {/* Modal Dialog for Add / Edit */}
+      <ListPagination
+        page={page}
+        totalItems={filtered.length}
+        pageSize={PAGE_SIZES.adminTable}
+        onPageChange={setPage}
+        label="testimonials"
+      />
+
+      {/* Add / Edit Modal */}
       {(isCreating || editingItem) && (
-        <div
-          className="admin-modal-overlay"
-          style={{
-            position: "fixed",
-            inset: 0,
-            backgroundColor: "rgba(0, 0, 0, 0.65)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            zIndex: 1000,
-            padding: "1rem",
+        <TestimonialModal
+          item={editingItem}
+          isCreating={isCreating}
+          tours={tours}
+          guides={guides}
+          submitting={submitting}
+          onClose={() => {
+            setIsCreating(false);
+            setEditingItem(null);
           }}
-        >
+          onSave={handleSave}
+        />
+      )}
+    </div>
+  );
+}
+
+function TestimonialModal({
+  item,
+  isCreating,
+  tours,
+  guides,
+  submitting,
+  onClose,
+  onSave,
+}: {
+  item: Testimonial | null;
+  isCreating: boolean;
+  tours: Tour[];
+  guides: Guide[];
+  submitting: boolean;
+  onClose: () => void;
+  onSave: (data: Partial<Testimonial>) => void;
+}) {
+  const [name, setName] = useState(item?.name || "");
+  const [country, setCountry] = useState(item?.country || "United Kingdom");
+  const [avatar, setAvatar] = useState(item?.avatar || "");
+  const [tourSlug, setTourSlug] = useState(item?.tourSlug || tours[0]?.slug || "");
+  const [tourTitle, setTourTitle] = useState(item?.tourTitle || tours[0]?.title || "");
+  const [guideName, setGuideName] = useState(item?.guideName || guides[0]?.name || "");
+  const [rating, setRating] = useState(item?.rating ? String(item.rating) : "5");
+  const [title, setTitle] = useState(item?.title || "");
+  const [content, setContent] = useState(item?.content || "");
+  const [travelDate, setTravelDate] = useState(item?.travelDate || "February 2026");
+  const [isFeatured, setIsFeatured] = useState(item?.isFeatured === 1);
+  const [sortOrder, setSortOrder] = useState(item?.sortOrder ? String(item.sortOrder) : "10");
+
+  function handleTourSelect(slug: string) {
+    setTourSlug(slug);
+    const found = tours.find((t) => t.slug === slug);
+    if (found) setTourTitle(found.title);
+  }
+
+  function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!name.trim() || !title.trim() || !content.trim()) {
+      alert("Please provide reviewer name, title, and review story.");
+      return;
+    }
+    onSave({
+      name: name.trim(),
+      country: country.trim(),
+      avatar: avatar.trim() || null,
+      tourSlug: tourSlug || null,
+      tourTitle: tourTitle || null,
+      guideName: guideName || null,
+      rating: Number(rating) || 5.0,
+      title: title.trim(),
+      content: content.trim(),
+      travelDate: travelDate.trim(),
+      isFeatured: isFeatured ? 1 : 0,
+      sortOrder: Number(sortOrder) || 0,
+    });
+  }
+
+  return (
+    <div className="admin-modal-backdrop" onClick={onClose}>
+      <div className="admin-modal-content" onClick={(e) => e.stopPropagation()}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1.25rem" }}>
+          <h2 style={{ margin: 0, fontSize: "1.25rem", fontFamily: "var(--font-outfit)" }}>
+            {isCreating ? "Publish Guest Testimonial" : `Edit Testimonial: ${item?.name}`}
+          </h2>
+          <button onClick={onClose} style={{ background: "none", border: "none", cursor: "pointer", color: "#6b7280" }}>
+            <X size={20} />
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit}>
+          <div className="admin-form-row">
+            <div className="admin-form-group">
+              <label>Traveller Name *</label>
+              <input
+                type="text"
+                required
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="e.g. Dr. Alistair & Clara Vance"
+              />
+            </div>
+            <div className="admin-form-group">
+              <label>Country of Origin *</label>
+              <input
+                type="text"
+                required
+                value={country}
+                onChange={(e) => setCountry(e.target.value)}
+                placeholder="e.g. United Kingdom"
+              />
+            </div>
+          </div>
+
+          <div className="admin-form-row">
+            <div className="admin-form-group">
+              <label>Tour / Journey Taken</label>
+              <select value={tourSlug} onChange={(e) => handleTourSelect(e.target.value)}>
+                <option value="">-- Custom Journey / No Tour --</option>
+                {tours.map((t) => (
+                  <option key={t.slug} value={t.slug}>
+                    {t.title}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="admin-form-group">
+              <label>Assigned Local Guide</label>
+              <select value={guideName} onChange={(e) => setGuideName(e.target.value)}>
+                <option value="">-- No Guide Assigned --</option>
+                {guides.map((g) => (
+                  <option key={g.slug} value={g.name}>
+                    {g.name} ({g.base})
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="admin-form-row">
+            <div className="admin-form-group">
+              <label>Rating (1 - 5 Stars)</label>
+              <select value={rating} onChange={(e) => setRating(e.target.value)}>
+                <option value="5.0">★★★★★ 5.0 (Exceptional)</option>
+                <option value="4.9">★★★★★ 4.9 (Outstanding)</option>
+                <option value="4.8">★★★★★ 4.8 (Superb)</option>
+                <option value="4.5">★★★★☆ 4.5 (Great)</option>
+                <option value="4.0">★★★★☆ 4.0 (Very Good)</option>
+              </select>
+            </div>
+            <div className="admin-form-group">
+              <label>Travel Month / Date</label>
+              <input
+                type="text"
+                value={travelDate}
+                onChange={(e) => setTravelDate(e.target.value)}
+                placeholder="e.g. February 2026"
+              />
+            </div>
+          </div>
+
+          <R2ImageUploader
+            label="Traveller Photo / Avatar (Cloudflare S3 / R2)"
+            value={avatar}
+            onChange={setAvatar}
+            aspectRatioHint="Recommended: Square avatar photo"
+          />
+
+          <div className="admin-form-group">
+            <label>Review Headline / Title *</label>
+            <input
+              type="text"
+              required
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="e.g. An unhurried masterpiece of local insight and warmth"
+            />
+          </div>
+
+          <div className="admin-form-group">
+            <label>Detailed Testimonial Narrative *</label>
+            <textarea
+              rows={4}
+              required
+              value={content}
+              onChange={(e) => setContent(e.target.value)}
+              placeholder="Detailed reflections on the pacing, guide, stays, and memories..."
+            />
+          </div>
+
           <div
-            className="admin-modal-content"
             style={{
-              background: "#fff",
-              borderRadius: "14px",
-              width: "100%",
-              maxWidth: "680px",
-              maxHeight: "90vh",
-              overflowY: "auto",
-              boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.25)",
-              padding: "2rem",
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              background: "#f8fafc",
+              padding: "0.85rem 1rem",
+              borderRadius: "8px",
+              border: "1px solid #e2e8f0",
+              marginBottom: "1.25rem",
             }}
           >
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                borderBottom: "1px solid #e2e8f0",
-                paddingBottom: "1rem",
-                marginBottom: "1.5rem",
-              }}
-            >
-              <div>
-                <h2 style={{ margin: 0, fontSize: "1.35rem", color: "var(--forest, #183B2B)" }}>
-                  {isCreating ? "Add Guest Testimonial" : "Edit Testimonial"}
-                </h2>
-                <p style={{ margin: "0.25rem 0 0", color: "#66716d", fontSize: "0.85rem" }}>
-                  Save traveller story to Cloudflare D1 with automatic edge cache invalidation.
-                </p>
-              </div>
-              <button
-                onClick={() => {
-                  setIsCreating(false);
-                  setEditingItem(null);
-                }}
-                style={{
-                  background: "none",
-                  border: "none",
-                  color: "#64748b",
-                  cursor: "pointer",
-                  padding: "4px",
-                }}
-              >
-                <X size={22} />
-              </button>
-            </div>
-
-            <form onSubmit={handleSave} style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
-              {/* Row 1: Reviewer Name & Country */}
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }}>
-                <div>
-                  <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: "0.35rem" }}>
-                    Traveller / Group Name *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={formData.name || ""}
-                    onChange={(e) => setFormData((prev) => ({ ...prev, name: e.target.value }))}
-                    placeholder="e.g. Sarah & Oliver Wood"
-                    className="select-control"
-                    style={{ width: "100%" }}
-                  />
-                </div>
-
-                <div>
-                  <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: "0.35rem" }}>
-                    Country of Origin *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={formData.country || ""}
-                    onChange={(e) => setFormData((prev) => ({ ...prev, country: e.target.value }))}
-                    placeholder="e.g. United Kingdom"
-                    className="select-control"
-                    style={{ width: "100%" }}
-                  />
-                </div>
-              </div>
-
-              {/* Row 2: Tour selection & Guide */}
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }}>
-                <div>
-                  <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: "0.35rem" }}>
-                    Tour / Journey Taken
-                  </label>
-                  <select
-                    value={formData.tourSlug || ""}
-                    onChange={(e) => handleTourSelect(e.target.value)}
-                    className="select-control"
-                    style={{ width: "100%" }}
-                  >
-                    <option value="">-- Select Tour (optional) --</option>
-                    {tours.map((t) => (
-                      <option key={t.slug} value={t.slug}>
-                        {t.title}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: "0.35rem" }}>
-                    Local Guide (optional)
-                  </label>
-                  <select
-                    value={formData.guideName || ""}
-                    onChange={(e) => setFormData((prev) => ({ ...prev, guideName: e.target.value }))}
-                    className="select-control"
-                    style={{ width: "100%" }}
-                  >
-                    <option value="">-- Select Guide (optional) --</option>
-                    {guides.map((g) => (
-                      <option key={g.slug} value={g.name}>
-                        {g.name} ({g.base})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              {/* Row 3: Rating & Travel Date */}
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }}>
-                <div>
-                  <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: "0.35rem" }}>
-                    Star Rating (1 - 5)
-                  </label>
-                  <select
-                    value={formData.rating || 5}
-                    onChange={(e) => setFormData((prev) => ({ ...prev, rating: Number(e.target.value) }))}
-                    className="select-control"
-                    style={{ width: "100%" }}
-                  >
-                    <option value={5}>⭐⭐⭐⭐⭐ 5.0 (Exceptional)</option>
-                    <option value={4.8}>⭐⭐⭐⭐⭐ 4.8 (Outstanding)</option>
-                    <option value={4.5}>⭐⭐⭐⭐☆ 4.5 (Great)</option>
-                    <option value={4}>⭐⭐⭐⭐☆ 4.0 (Very Good)</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: "0.35rem" }}>
-                    Travel Month / Date
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.travelDate || ""}
-                    onChange={(e) => setFormData((prev) => ({ ...prev, travelDate: e.target.value }))}
-                    placeholder="e.g. February 2026"
-                    className="select-control"
-                    style={{ width: "100%" }}
-                  />
-                </div>
-              </div>
-
-              {/* Avatar R2 Uploader */}
-              <R2ImageUploader
-                label="Traveller Photo / Avatar (R2 or URL)"
-                value={formData.avatar || ""}
-                onChange={(url) => setFormData((prev) => ({ ...prev, avatar: url }))}
-                aspectRatioHint="Square portrait photo (e.g. 300x300)"
+            <label style={{ display: "flex", alignItems: "center", gap: "8px", cursor: "pointer", fontSize: "0.85rem", fontWeight: 600 }}>
+              <input
+                type="checkbox"
+                checked={isFeatured}
+                onChange={(e) => setIsFeatured(e.target.checked)}
+                style={{ width: "16px", height: "16px", cursor: "pointer" }}
               />
-
-              {/* Review Title */}
-              <div>
-                <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: "0.35rem" }}>
-                  Review Headline / Title *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={formData.title || ""}
-                  onChange={(e) => setFormData((prev) => ({ ...prev, title: e.target.value }))}
-                  placeholder="e.g. An unhurried masterpiece of local insight"
-                  className="select-control"
-                  style={{ width: "100%" }}
-                />
-              </div>
-
-              {/* Review Body */}
-              <div>
-                <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, marginBottom: "0.35rem" }}>
-                  Testimonial Narrative *
-                </label>
-                <textarea
-                  required
-                  rows={4}
-                  value={formData.content || ""}
-                  onChange={(e) => setFormData((prev) => ({ ...prev, content: e.target.value }))}
-                  placeholder="Describe the guest's experiences, highlights, and guidance..."
-                  className="select-control"
-                  style={{ width: "100%", height: "auto", resize: "vertical", padding: "0.75rem" }}
-                />
-              </div>
-
-              {/* Featured & Sort Order */}
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", background: "#f8fafc", padding: "1rem", borderRadius: "8px", border: "1px solid #e2e8f0" }}>
-                <label style={{ display: "flex", alignItems: "center", gap: "8px", cursor: "pointer", fontSize: "0.88rem", fontWeight: 600 }}>
-                  <input
-                    type="checkbox"
-                    checked={formData.isFeatured === 1}
-                    onChange={(e) => setFormData((prev) => ({ ...prev, isFeatured: e.target.checked ? 1 : 0 }))}
-                    style={{ width: "18px", height: "18px", cursor: "pointer" }}
-                  />
-                  <span>Feature on Homepage Showcase</span>
-                </label>
-
-                <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                  <span style={{ fontSize: "0.8rem", color: "#64748b" }}>Display Priority:</span>
-                  <input
-                    type="number"
-                    value={formData.sortOrder ?? 0}
-                    onChange={(e) => setFormData((prev) => ({ ...prev, sortOrder: Number(e.target.value) }))}
-                    style={{ width: "65px", padding: "4px 8px", borderRadius: "6px", border: "1px solid #cbd5e1", fontSize: "0.85rem" }}
-                  />
-                </div>
-              </div>
-
-              {/* Modal Buttons */}
-              <div style={{ display: "flex", justifyContent: "flex-end", gap: "0.75rem", marginTop: "1rem" }}>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsCreating(false);
-                    setEditingItem(null);
-                  }}
-                  className="button button-outline"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="button button-sun"
-                  style={{ display: "flex", alignItems: "center", gap: "6px" }}
-                >
-                  {submitting ? "Saving to D1..." : isCreating ? "Publish Testimonial" : "Update Testimonial"}
-                </button>
-              </div>
-            </form>
+              <span>Highlight on Homepage Showcase</span>
+            </label>
+            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+              <span style={{ fontSize: "0.78rem", color: "#64748b" }}>Display Priority:</span>
+              <input
+                type="number"
+                value={sortOrder}
+                onChange={(e) => setSortOrder(e.target.value)}
+                style={{ width: "60px", padding: "4px 6px", borderRadius: "4px", border: "1px solid #cbd5e1", fontSize: "0.82rem" }}
+              />
+            </div>
           </div>
-        </div>
-      )}
+
+          <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>
+            <button type="button" className="button button-outline" onClick={onClose} disabled={submitting}>
+              Cancel
+            </button>
+            <button type="submit" className="button button-dark" disabled={submitting}>
+              {submitting ? "Saving to D1..." : isCreating ? "Publish Testimonial" : "Save Changes"}
+            </button>
+          </div>
+        </form>
+      </div>
     </div>
   );
 }
