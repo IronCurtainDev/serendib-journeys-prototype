@@ -2,6 +2,7 @@ export const PAGE_SIZES = {
   tours: 6,
   guides: 6,
   destinations: 6,
+  testimonials: 6,
   adminTable: 5,
   adminOverview: 5,
   relatedTours: 3,

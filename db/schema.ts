@@ -147,3 +147,29 @@ export type NewInquiry = typeof inquiries.$inferInsert;
 
 export type MediaFile = typeof mediaFiles.$inferSelect;
 export type NewMediaFile = typeof mediaFiles.$inferInsert;
+
+/**
+ * Testimonials table: stores verified traveller reviews and stories
+ */
+export const testimonials = sqliteTable("testimonials", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  name: text("name").notNull(),
+  country: text("country").notNull().default("United Kingdom"),
+  avatar: text("avatar"),
+  tourSlug: text("tour_slug"),
+  tourTitle: text("tour_title"),
+  guideName: text("guide_name"),
+  rating: real("rating").notNull().default(5.0),
+  title: text("title").notNull(),
+  content: text("content").notNull(),
+  travelDate: text("travel_date").notNull().default(""),
+  isFeatured: integer("is_featured").notNull().default(0),
+  sortOrder: integer("sort_order").notNull().default(0),
+  isDeleted: integer("is_deleted").notNull().default(0),
+  createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
+  updatedAt: text("updated_at").notNull().default(sql`CURRENT_TIMESTAMP`),
+});
+
+export type Testimonial = typeof testimonials.$inferSelect;
+export type NewTestimonial = typeof testimonials.$inferInsert;
+

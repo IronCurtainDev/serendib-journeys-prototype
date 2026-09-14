@@ -12,6 +12,7 @@ import {
   LayoutDashboard,
   Map,
   Menu,
+  MessageSquareQuote,
   RefreshCw,
   Settings,
   Users,
@@ -25,6 +26,7 @@ const nav = [
   [Map, "Tours", "/admin/tours"],
   [Compass, "Destinations", "/admin/destinations"],
   [Users, "Guides", "/admin/guides"],
+  [MessageSquareQuote, "Testimonials", "/admin/testimonials"],
   [HardDrive, "Storage & S3", "/admin/storage"],
   [Settings, "Settings", "/admin/settings"],
 ] as const;
@@ -34,6 +36,7 @@ function getSectionTitle(pathname: string): string {
   if (pathname === "/admin/tours") return "Tours Management";
   if (pathname === "/admin/destinations") return "Destinations Workspace";
   if (pathname === "/admin/guides") return "Local Guides Workspace";
+  if (pathname === "/admin/testimonials") return "Testimonials Workspace";
   if (pathname === "/admin/storage") return "Storage & S3 Workspace";
   if (pathname === "/admin/settings") return "Settings & System Health";
   return "Overview Dashboard";

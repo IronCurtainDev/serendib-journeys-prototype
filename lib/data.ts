@@ -769,3 +769,121 @@ export function matchTours({
   const loveString = Array.isArray(loves) ? loves.join(", ") : (loves ?? "");
   return rankToursForPlanner(days, loveString, limit);
 }
+
+export type Testimonial = {
+  id?: number;
+  name: string;
+  country: string;
+  avatar?: string | null;
+  tourSlug?: string | null;
+  tourTitle?: string | null;
+  guideName?: string | null;
+  rating: number;
+  title: string;
+  content: string;
+  travelDate: string;
+  isFeatured: number;
+  sortOrder?: number;
+  isDeleted?: number;
+  createdAt?: string;
+};
+
+export const testimonials: Testimonial[] = [
+  {
+    id: 1,
+    name: "Dr. Alistair & Clara Vance",
+    country: "United Kingdom",
+    avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=300&q=80",
+    tourSlug: "island-signature-journey",
+    tourTitle: "The Island Signature Journey",
+    guideName: "Kasun Perera",
+    rating: 5,
+    title: "An unhurried masterpiece of local insight and warmth",
+    content: "We were looking for something far removed from the cookie-cutter tour buses. Kasun orchestrated nine glorious days with absolute precision—early morning Sigiriya climbs without any crowds, intimate village lunches, and a breathtaking tea estate walk. Serendib Journeys made Sri Lanka feel like home.",
+    travelDate: "February 2026",
+    isFeatured: 1,
+    sortOrder: 1,
+    isDeleted: 0,
+  },
+  {
+    id: 2,
+    name: "Charlotte & Liam Davies",
+    country: "Australia",
+    avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=300&q=80",
+    tourSlug: "tea-country-by-rail",
+    tourTitle: "Tea Country by Rail",
+    guideName: "Malith Jayawardena",
+    rating: 5,
+    title: "Highland rail and cloud forests beyond our wildest expectations",
+    content: "The train ride from Kandy to Ella was magical, but what made it truly extraordinary was Malith. His encyclopedic knowledge of tea history, bird songs, and local railway legends turned every vista into a living story. Impeccable boutique hotels and seamless private transfers throughout.",
+    travelDate: "January 2026",
+    isFeatured: 1,
+    sortOrder: 2,
+    isDeleted: 0,
+  },
+  {
+    id: 3,
+    name: "Hannah & Mark Weber",
+    country: "Germany",
+    avatar: "https://images.unsplash.com/photo-1517841905240-472988babdf9?w=300&q=80",
+    tourSlug: "wild-south-safari",
+    tourTitle: "Wild South Safari Escape",
+    guideName: "Tharindu Bandara",
+    rating: 5,
+    title: "Two leopard sightings and the most ethical safari experience",
+    content: "Tharindu's patience and deep respect for wildlife at Yala set this journey apart. While other jeeps chased rumours, he tracked tracks patiently, leading to an awe-inspiring leopard sighting in quiet savanna light. Finishing in Tangalle with ocean waves was pure bliss.",
+    travelDate: "March 2026",
+    isFeatured: 1,
+    sortOrder: 3,
+    isDeleted: 0,
+  },
+  {
+    id: 4,
+    name: "Marcus Sterling & Family",
+    country: "United States",
+    avatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=300&q=80",
+    tourSlug: "family-wildlife-week",
+    tourTitle: "Family Wildlife Week",
+    guideName: "Amaya Wickramasinghe",
+    rating: 5,
+    title: "Perfection for travelling with two young children",
+    content: "Travelling with an 8 and 11-year-old can be challenging, but Amaya crafted an itinerary that fascinated the kids and completely relaxed the parents. Elephant watching in Udawalawe, private surf lessons in Galle, and zero stress. We cannot thank Serendib Journeys enough.",
+    travelDate: "December 2025",
+    isFeatured: 1,
+    sortOrder: 4,
+    isDeleted: 0,
+  },
+  {
+    id: 5,
+    name: "Evelyn & Julian Tanaka",
+    country: "Singapore",
+    avatar: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=300&q=80",
+    tourSlug: "galle-fort-coastal",
+    tourTitle: "Galle Fort & Coastal Days",
+    guideName: "Ishara Fernando",
+    rating: 5,
+    title: "Charming colonial history meets authentic coastal living",
+    content: "Walking the ramparts of Galle Fort at twilight while Ishara shared stories of merchant fleets and ocean trades was spellbinding. Every restaurant recommendation was spot on, and our boutique heritage villa was peaceful heaven. A 10/10 trip.",
+    travelDate: "January 2026",
+    isFeatured: 0,
+    sortOrder: 5,
+    isDeleted: 0,
+  },
+  {
+    id: 6,
+    name: "Robert & Sophie Chen",
+    country: "Canada",
+    avatar: "https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?w=300&q=80",
+    tourSlug: "island-grand-circuit",
+    tourTitle: "Island Grand Circuit",
+    guideName: "Dilshan Perera",
+    rating: 5,
+    title: "A photographer's paradise from misty peaks to golden shores",
+    content: "Dilshan was not just our chauffeur-guide, he was an incredible photographic companion who knew exactly when and where the light would fall over Nine Arch Bridge and Sigiriya. The vehicle was spotless, air-conditioned, and stocked with chilled king coconuts every single afternoon.",
+    travelDate: "November 2025",
+    isFeatured: 0,
+    sortOrder: 6,
+    isDeleted: 0,
+  },
+];
+

@@ -2,17 +2,22 @@
 
 import Link from "@/components/ui/link";
 import { ArrowRight, Binoculars, Landmark, Leaf, ShieldCheck, Sparkles, Star, Waves } from "lucide-react";
-import { guides as defaultGuides, images, tours as defaultTours, type Tour, type Guide } from "@/lib/data";
+import { guides as defaultGuides, images, tours as defaultTours, testimonials as defaultTestimonials, type Tour, type Guide, type Testimonial } from "@/lib/data";
 import { TourCard } from "@/components/tour-card";
 import { TourCardSkeleton, GuideMiniSkeleton } from "@/components/card-skeletons";
+import { TestimonialCard, TestimonialCardSkeleton } from "@/components/testimonial-card";
 import { useCachedData } from "@/hooks/use-cached-data";
 
 export default function Home() {
   const { data: toursPayload, isLoading: isLoadingTours } = useCachedData<{ tours?: Tour[] }>("/api/tours");
   const { data: guidesPayload, isLoading: isLoadingGuides } = useCachedData<{ guides?: Guide[] }>("/api/guides");
+  const { data: testimonialsPayload, isLoading: isLoadingTestimonials } = useCachedData<{ testimonials?: Testimonial[] }>("/api/testimonials?featured=true");
 
   const liveTours = toursPayload?.tours && toursPayload.tours.length > 0 ? toursPayload.tours : defaultTours;
   const liveGuides = guidesPayload?.guides && guidesPayload.guides.length > 0 ? guidesPayload.guides : defaultGuides;
+  const liveTestimonials = testimonialsPayload?.testimonials && testimonialsPayload.testimonials.length > 0
+    ? testimonialsPayload.testimonials
+    : defaultTestimonials.filter((t) => t.isFeatured === 1);
 
   return (
     <main>
@@ -214,6 +219,30 @@ export default function Home() {
                 </div>
                 <ArrowRight />
               </Link>
+            ))
+          )}
+        </div>
+      </section>
+
+      <section className="section home-testimonials">
+        <div className="section-heading">
+          <div>
+            <p className="kicker">Memories from the island</p>
+            <h2>Loved by travellers worldwide</h2>
+          </div>
+          <Link className="under-link" href="/testimonials">
+            View all stories <ArrowRight size={17} />
+          </Link>
+        </div>
+
+        <div className="testimonial-grid">
+          {isLoadingTestimonials ? (
+            Array.from({ length: 3 }).map((_, i) => (
+              <TestimonialCardSkeleton key={i} />
+            ))
+          ) : (
+            liveTestimonials.slice(0, 3).map((item) => (
+              <TestimonialCard key={item.id ?? item.name} testimonial={item} />
             ))
           )}
         </div>

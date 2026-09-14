@@ -7,6 +7,7 @@ import {
   Compass,
   FolderUp,
   Map,
+  MessageSquareQuote,
   Users,
 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -35,6 +36,7 @@ export default function AdminOverviewPage() {
   const [toursCount, setToursCount] = useState<number>(0);
   const [destinationsCount, setDestinationsCount] = useState<number>(0);
   const [guidesCount, setGuidesCount] = useState<number>(0);
+  const [testimonialsCount, setTestimonialsCount] = useState<number>(0);
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
 
@@ -78,6 +80,13 @@ export default function AdminOverviewPage() {
       if (Array.isArray(guidesData.guides)) {
         setGuidesCount(guidesData.guides.length);
       }
+
+      // 5. Testimonials
+      const testRes = await fetch("/api/testimonials?includeDeleted=true");
+      const testData = await testRes.json();
+      if (Array.isArray(testData.testimonials)) {
+        setTestimonialsCount(testData.testimonials.length);
+      }
     } catch (e) {
       console.warn("Failed to load overview data:", e);
     } finally {
@@ -113,6 +122,11 @@ export default function AdminOverviewPage() {
           <span>Local Guides</span>
           <b>{guidesCount}</b>
           <small>Chauffeur & Specialists →</small>
+        </Link>
+        <Link href="/admin/testimonials" className="stat-card" style={{ textDecoration: "none" }}>
+          <span>Testimonials</span>
+          <b>{testimonialsCount}</b>
+          <small>Reviews & Stories →</small>
         </Link>
       </div>
 
@@ -197,6 +211,13 @@ export default function AdminOverviewPage() {
               style={{ justifyContent: "flex-start", gap: "10px", width: "100%", textDecoration: "none" }}
             >
               <Users size={16} /> <b>Manage Tour Guides (/admin/guides)</b>
+            </Link>
+            <Link
+              href="/admin/testimonials"
+              className="button button-outline"
+              style={{ justifyContent: "flex-start", gap: "10px", width: "100%", textDecoration: "none" }}
+            >
+              <MessageSquareQuote size={16} /> <b>Manage Testimonials (/admin/testimonials)</b>
             </Link>
             <Link
               href="/admin/bookings"

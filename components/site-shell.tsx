@@ -9,6 +9,7 @@ const links = [
   ["Tours", "/tours"],
   ["Destinations", "/destinations"],
   ["Local guides", "/guides"],
+  ["Testimonials", "/testimonials"],
   ["Trip planner", "/planner"],
 ];
 
@@ -80,6 +81,7 @@ export function SiteFooter() {
         <Link href="/tours">All tours</Link>
         <Link href="/destinations">Destinations</Link>
         <Link href="/guides">Local guides</Link>
+        <Link href="/testimonials">Guest stories</Link>
       </div>
       <div>
         <b>Plan</b>
