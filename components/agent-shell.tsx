@@ -131,11 +131,13 @@ export function AgentShell({ children }: { children: React.ReactNode }) {
             {/* Quick Register CTA */}
             <button
               type="button"
-              className="button button-gold-agent"
+              className="button button-gold-agent header-register-btn"
               onClick={() => setRegisterModalOpen(true)}
+              title="Register Potential Guest"
             >
               <Plus size={16} />
-              <span>Register Potential Guest</span>
+              <span className="header-register-text-desktop">Register Potential Guest</span>
+              <span className="header-register-text-mobile">Register</span>
             </button>
 
             {/* Active Agent Profile Widget & Switcher */}
@@ -145,6 +147,7 @@ export function AgentShell({ children }: { children: React.ReactNode }) {
                 className="agent-user-btn"
                 onClick={() => setAgentDropdownOpen(!agentDropdownOpen)}
                 aria-expanded={agentDropdownOpen}
+                aria-label="Agent profile & account settings"
               >
                 <span className="agent-avatar">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -161,50 +164,56 @@ export function AgentShell({ children }: { children: React.ReactNode }) {
 
               {/* Dropdown Menu */}
               {agentDropdownOpen && (
-                <div className="agent-dropdown-panel">
-                  <div className="agent-dropdown-header">
-                    <p className="agent-signed-in-as">Logged in as Travel Partner</p>
-                    <strong>{activeAgent.agencyName}</strong>
-                    <div className="agent-partner-stats">
-                      <span>Code: <b>{activeAgent.agentCode}</b></span>
-                      <span>Tier: <b>{activeAgent.tier}</b></span>
-                      <span>Commission: <b>{activeAgent.commissionRate}%</b></span>
+                <>
+                  <div
+                    className="agent-dropdown-backdrop"
+                    onClick={() => setAgentDropdownOpen(false)}
+                  />
+                  <div className="agent-dropdown-panel">
+                    <div className="agent-dropdown-header">
+                      <p className="agent-signed-in-as">Logged in as Travel Partner</p>
+                      <strong>{activeAgent.agencyName}</strong>
+                      <div className="agent-partner-stats">
+                        <span>Code: <b>{activeAgent.agentCode}</b></span>
+                        <span>Tier: <b>{activeAgent.tier}</b></span>
+                        <span>Commission: <b>{activeAgent.commissionRate}%</b></span>
+                      </div>
+                    </div>
+
+                    <div className="agent-dropdown-section">
+                      <span className="dropdown-label">Switch Demo Partner Profile:</span>
+                      {demoAgents.map((ag) => (
+                        <button
+                          key={ag.agentCode}
+                          type="button"
+                          className={`demo-switch-btn ${ag.agentCode === activeAgent.agentCode ? "active" : ""}`}
+                          onClick={() => handleSwitchDemoAgent(ag)}
+                        >
+                          <UserCheck size={14} />
+                          <div>
+                            <strong>{ag.name}</strong>
+                            <small>{ag.agencyName} ({ag.tier} · {ag.commissionRate}%)</small>
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="agent-dropdown-footer">
+                      <Link href="/" className="dropdown-link" target="_blank">
+                        <ExternalLink size={14} />
+                        <span>View Public Website</span>
+                      </Link>
+                      <button
+                        type="button"
+                        className="dropdown-link logout-link"
+                        onClick={handleLogout}
+                      >
+                        <LogOut size={14} />
+                        <span>Log Out</span>
+                      </button>
                     </div>
                   </div>
-
-                  <div className="agent-dropdown-section">
-                    <span className="dropdown-label">Switch Demo Partner Profile:</span>
-                    {demoAgents.map((ag) => (
-                      <button
-                        key={ag.agentCode}
-                        type="button"
-                        className={`demo-switch-btn ${ag.agentCode === activeAgent.agentCode ? "active" : ""}`}
-                        onClick={() => handleSwitchDemoAgent(ag)}
-                      >
-                        <UserCheck size={14} />
-                        <div>
-                          <strong>{ag.name}</strong>
-                          <small>{ag.agencyName} ({ag.tier} · {ag.commissionRate}%)</small>
-                        </div>
-                      </button>
-                    ))}
-                  </div>
-
-                  <div className="agent-dropdown-footer">
-                    <Link href="/" className="dropdown-link" target="_blank">
-                      <ExternalLink size={14} />
-                      <span>View Public Website</span>
-                    </Link>
-                    <button
-                      type="button"
-                      className="dropdown-link logout-link"
-                      onClick={handleLogout}
-                    >
-                      <LogOut size={14} />
-                      <span>Log Out</span>
-                    </button>
-                  </div>
-                </div>
+                </>
               )}
             </div>
 
@@ -250,6 +259,38 @@ export function AgentShell({ children }: { children: React.ReactNode }) {
                 <Plus size={16} />
                 <span>Register Potential Guest</span>
               </button>
+
+              {/* Mobile Agent Info & Actions */}
+              <div className="agent-mobile-menu-footer">
+                <div className="agent-mobile-user-info">
+                  <span className="agent-avatar">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={activeAgent.avatar} alt={activeAgent.name} />
+                  </span>
+                  <div className="agent-mobile-user-text">
+                    <strong>{activeAgent.name}</strong>
+                    <small>{activeAgent.agencyName} ({activeAgent.tier} · {activeAgent.commissionRate}%)</small>
+                  </div>
+                </div>
+
+                <div className="agent-mobile-actions">
+                  <Link href="/" className="dropdown-link" target="_blank" onClick={() => setMobileMenuOpen(false)}>
+                    <ExternalLink size={15} />
+                    <span>View Public Website</span>
+                  </Link>
+                  <button
+                    type="button"
+                    className="dropdown-link logout-link"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      handleLogout();
+                    }}
+                  >
+                    <LogOut size={15} />
+                    <span>Log Out</span>
+                  </button>
+                </div>
+              </div>
             </nav>
           </div>
         )}
