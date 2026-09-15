@@ -2,7 +2,7 @@
 
 import Link from "@/components/ui/link";
 import { usePathname } from "next/navigation";
-import { Compass, Menu, MessageCircle, X } from "lucide-react";
+import { Briefcase, Compass, Menu, MessageCircle, X } from "lucide-react";
 import { useState } from "react";
 
 const links = [
@@ -16,7 +16,7 @@ const links = [
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
   const path = usePathname();
-  if (path.startsWith("/admin")) return null;
+  if (path.startsWith("/admin") || path.startsWith("/agent")) return null;
   return (
     <header className="site-header">
       <Link className="brand" href="/" aria-label="Serendib Journeys home">
@@ -35,6 +35,10 @@ export function SiteHeader() {
         ))}
       </nav>
       <div className="header-actions">
+        <Link className="agent-portal-header-btn desktop-only" href="/agent/login" title="Travel Agent & B2B Partner Portal">
+          <Briefcase size={14} />
+          <span>Agent Portal</span>
+        </Link>
         <Link className="button button-dark desktop-only" href="/planner">
           Plan my trip
         </Link>
@@ -54,6 +58,15 @@ export function SiteHeader() {
               {label}
             </Link>
           ))}
+          <Link
+            href="/agent/login"
+            className="agent-portal-mobile-link"
+            onClick={() => setOpen(false)}
+            style={{ display: "flex", alignItems: "center", gap: "8px", color: "var(--forest, #183B2B)", fontWeight: 600 }}
+          >
+            <Briefcase size={16} />
+            <span>Travel Agent Portal</span>
+          </Link>
           <Link href="/planner" className="button button-dark" onClick={() => setOpen(false)} style={{ marginTop: "0.75rem" }}>
             Plan my trip
           </Link>
@@ -65,7 +78,7 @@ export function SiteHeader() {
 
 export function SiteFooter() {
   const path = usePathname();
-  if (path.startsWith("/admin")) return null;
+  if (path.startsWith("/admin") || path.startsWith("/agent")) return null;
   return (
     <footer className="footer">
       <div>
@@ -84,9 +97,12 @@ export function SiteFooter() {
         <Link href="/testimonials">Guest stories</Link>
       </div>
       <div>
-        <b>Plan</b>
+        <b>Plan & Trade</b>
         <Link href="/planner">Custom trip</Link>
         <Link href="/booking">Book a journey</Link>
+        <Link href="/agent/login" style={{ color: "#c88e4e", fontWeight: 600 }}>
+          Travel Agent Portal &rarr;
+        </Link>
       </div>
       <div>
         <b>Talk to us</b>
@@ -106,7 +122,13 @@ export function SiteFooter() {
           </a>
         </span>
         <span>
-          Prototype · <Link href="/admin" style={{ color: "inherit", opacity: 0.5, textDecoration: "none" }}>Portal</Link>
+          <Link href="/agent/login" style={{ color: "inherit", opacity: 0.85, textDecoration: "none", marginRight: "12px", fontWeight: 600 }}>
+            Agent Portal
+          </Link>{" "}
+          · Prototype ·{" "}
+          <Link href="/admin" style={{ color: "inherit", opacity: 0.5, textDecoration: "none" }}>
+            Admin
+          </Link>
         </span>
       </div>
     </footer>
@@ -115,7 +137,7 @@ export function SiteFooter() {
 
 export function WhatsAppButton() {
   const path = usePathname();
-  if (path.startsWith("/admin")) return null;
+  if (path.startsWith("/admin") || path.startsWith("/agent")) return null;
   return (
     <a
       className="whatsapp"

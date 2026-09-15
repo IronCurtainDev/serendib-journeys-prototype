@@ -173,3 +173,62 @@ export const testimonials = sqliteTable("testimonials", {
 export type Testimonial = typeof testimonials.$inferSelect;
 export type NewTestimonial = typeof testimonials.$inferInsert;
 
+/**
+ * Agents table: verified travel agents and agency partners
+ */
+export const agents = sqliteTable("agents", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  agentCode: text("agent_code").notNull().unique(),
+  name: text("name").notNull(),
+  agencyName: text("agency_name").notNull(),
+  email: text("email").notNull().unique(),
+  phone: text("phone").notNull().default(""),
+  tier: text("tier").notNull().default("Gold Partner"), // Silver Partner, Gold Partner, Platinum Partner
+  commissionRate: real("commission_rate").notNull().default(12.0), // Percentage, e.g. 12.0%
+  country: text("country").notNull().default("United Kingdom"),
+  avatar: text("avatar"),
+  status: text("status").notNull().default("Active"),
+  createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
+  updatedAt: text("updated_at").notNull().default(sql`CURRENT_TIMESTAMP`),
+});
+
+/**
+ * Potential Guests table: registered guest inquiries created by travel agents with package details & budget limits
+ */
+export const potentialGuests = sqliteTable("potential_guests", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  reference: text("reference").notNull().unique(),
+  agentId: text("agent_id").notNull(),
+  agentName: text("agent_name").notNull(),
+  agencyName: text("agency_name").notNull(),
+  guestName: text("guest_name").notNull(),
+  guestEmail: text("guest_email").notNull().default(""),
+  guestPhone: text("guest_phone").notNull().default(""),
+  guestCountry: text("guest_country").notNull().default("United Kingdom"),
+  travelersCount: integer("travelers_count").notNull().default(2),
+  adults: integer("adults").notNull().default(2),
+  children: integer("children").notNull().default(0),
+  startDate: text("start_date").notNull().default(""),
+  durationDays: integer("duration_days").notNull().default(7),
+  packageSlug: text("package_slug").notNull().default(""),
+  packageTitle: text("package_title").notNull().default("No package selected (Open inquiry)"),
+  packageCustomizations: text("package_customizations").notNull().default("{}"),
+  accommodationTier: text("accommodation_tier").notNull().default("Boutique Luxury"),
+  specialInterests: text("special_interests").notNull().default("[]"),
+  potentialBudgetLimit: integer("potential_budget_limit").notNull().default(0),
+  currency: text("currency").notNull().default("USD"),
+  budgetFlexibility: text("budget_flexibility").notNull().default("Moderate"),
+  estimatedCommission: real("estimated_commission").notNull().default(0),
+  status: text("status").notNull().default("New Prospect"),
+  priority: text("priority").notNull().default("Medium"),
+  notes: text("notes"),
+  createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
+  updatedAt: text("updated_at").notNull().default(sql`CURRENT_TIMESTAMP`),
+});
+
+export type Agent = typeof agents.$inferSelect;
+export type NewAgent = typeof agents.$inferInsert;
+
+export type PotentialGuest = typeof potentialGuests.$inferSelect;
+export type NewPotentialGuest = typeof potentialGuests.$inferInsert;
+

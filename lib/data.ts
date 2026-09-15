@@ -887,3 +887,258 @@ export const testimonials: Testimonial[] = [
   },
 ];
 
+/* ─── Travel Agent Portal Types & Mock Data ─── */
+export type TravelAgent = {
+  id: number;
+  agentCode: string;
+  name: string;
+  agencyName: string;
+  email: string;
+  phone: string;
+  tier: "Silver Partner" | "Gold Partner" | "Platinum Partner";
+  commissionRate: number; // e.g. 12.0 (%)
+  country: string;
+  avatar: string;
+  status: "Active" | "Pending";
+};
+
+export const defaultTravelAgents: TravelAgent[] = [
+  {
+    id: 1,
+    agentCode: "AGT-701",
+    name: "Sophia Fernando",
+    agencyName: "Ceylon Heritage Travel",
+    email: "sophia@ceylonheritagetravel.co.uk",
+    phone: "+44 20 7946 0912",
+    tier: "Gold Partner",
+    commissionRate: 12.0,
+    country: "United Kingdom",
+    avatar: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=200&q=80",
+    status: "Active",
+  },
+  {
+    id: 2,
+    agentCode: "AGT-802",
+    name: "James Sterling",
+    agencyName: "Lanka Luxury Escapes",
+    email: "james@lankaluxury.com",
+    phone: "+1 415 555 2671",
+    tier: "Platinum Partner",
+    commissionRate: 15.0,
+    country: "United States",
+    avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200&q=80",
+    status: "Active",
+  },
+  {
+    id: 3,
+    agentCode: "AGT-905",
+    name: "Ananya Sen",
+    agencyName: "Royal Palms Concierge",
+    email: "ananya@royalpalmsjourneys.com",
+    phone: "+65 6789 0123",
+    tier: "Silver Partner",
+    commissionRate: 10.0,
+    country: "Singapore",
+    avatar: "https://images.unsplash.com/photo-1580489944761-15a19d654956?w=200&q=80",
+    status: "Active",
+  },
+];
+
+export type PotentialGuestItem = {
+  id: number;
+  reference: string;
+  agentId: string;
+  agentName: string;
+  agencyName: string;
+  guestName: string;
+  guestEmail: string;
+  guestPhone: string;
+  guestCountry: string;
+  travelersCount: number;
+  adults: number;
+  children: number;
+  startDate: string;
+  durationDays: number;
+  packageSlug: string;
+  packageTitle: string;
+  packageCustomizations: Record<string, any>;
+  accommodationTier: string;
+  specialInterests: string[];
+  potentialBudgetLimit: number;
+  currency: string;
+  budgetFlexibility: "Strict" | "Moderate" | "Flexible";
+  estimatedCommission: number;
+  status: "New Prospect" | "Proposal Sent" | "Under Review" | "Confirmed" | "On Hold" | "Lost";
+  priority: "Low" | "Medium" | "High" | "VIP";
+  notes?: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export const defaultPotentialGuests: PotentialGuestItem[] = [
+  {
+    id: 1,
+    reference: "SJ-AGT-1088",
+    agentId: "AGT-701",
+    agentName: "Sophia Fernando",
+    agencyName: "Ceylon Heritage Travel",
+    guestName: "Lord & Lady Harrington",
+    guestEmail: "harrington@kensingtonestates.co.uk",
+    guestPhone: "+44 7700 900881",
+    guestCountry: "United Kingdom",
+    travelersCount: 2,
+    adults: 2,
+    children: 0,
+    startDate: "2026-11-12",
+    durationDays: 9,
+    packageSlug: "island-signature-journey",
+    packageTitle: "The Island Signature Journey",
+    packageCustomizations: {
+      roomType: "Master Ocean Suite",
+      vehicle: "Luxury Mercedes Sprinter Chauffeur",
+      guideType: "Senior Naturalist & Historian",
+    },
+    accommodationTier: "Ultra-Luxury Boutique Villas",
+    specialInterests: ["Wildlife", "Culture", "Scenic Rail"],
+    potentialBudgetLimit: 6500,
+    currency: "USD",
+    budgetFlexibility: "Flexible",
+    estimatedCommission: 780,
+    status: "Proposal Sent",
+    priority: "VIP",
+    notes: "Interested in private scenic train carriage and private seaplane transfer option.",
+    createdAt: "2026-09-10T10:30:00Z",
+    updatedAt: "2026-09-14T14:20:00Z",
+  },
+  {
+    id: 2,
+    reference: "SJ-AGT-1075",
+    agentId: "AGT-701",
+    agentName: "Sophia Fernando",
+    agencyName: "Ceylon Heritage Travel",
+    guestName: "Dr. Matthew & Sarah Vance",
+    guestEmail: "m.vance@vancemedical.com.au",
+    guestPhone: "+61 400 987 654",
+    guestCountry: "Australia",
+    travelersCount: 4,
+    adults: 2,
+    children: 2,
+    startDate: "2026-12-20",
+    durationDays: 7,
+    packageSlug: "family-wildlife-week",
+    packageTitle: "Family Wildlife Week",
+    packageCustomizations: {
+      roomType: "Two Interconnected Bungalow Suites",
+      childAges: [8, 11],
+    },
+    accommodationTier: "5-Star Heritage & Safari Lodges",
+    specialInterests: ["Wildlife", "Beach", "Nature"],
+    potentialBudgetLimit: 5200,
+    currency: "USD",
+    budgetFlexibility: "Moderate",
+    estimatedCommission: 624,
+    status: "Under Review",
+    priority: "High",
+    notes: "Kids love wildlife photography. Require verified gentle safari jeep driver.",
+    createdAt: "2026-09-08T09:15:00Z",
+    updatedAt: "2026-09-12T16:00:00Z",
+  },
+  {
+    id: 3,
+    reference: "SJ-AGT-1064",
+    agentId: "AGT-701",
+    agentName: "Sophia Fernando",
+    agencyName: "Ceylon Heritage Travel",
+    guestName: "Elena Rostova",
+    guestEmail: "elena.rostova@genevawellness.ch",
+    guestPhone: "+41 22 730 5900",
+    guestCountry: "Switzerland",
+    travelersCount: 1,
+    adults: 1,
+    children: 0,
+    startDate: "2027-01-15",
+    durationDays: 7,
+    packageSlug: "ayurveda-reset-week",
+    packageTitle: "Ayurveda Reset Week",
+    packageCustomizations: {
+      dietary: "Plant-based Ayurvedic regimen",
+      practitioner: "Senior Ayurvedic Vaidya consultation",
+    },
+    accommodationTier: "Ultra-Luxury Wellness Sanctuary",
+    specialInterests: ["Wellness", "Ayurveda", "Nature"],
+    potentialBudgetLimit: 4000,
+    currency: "USD",
+    budgetFlexibility: "Strict",
+    estimatedCommission: 480,
+    status: "Confirmed",
+    priority: "High",
+    notes: "Doctor consultation prior to herbal treatments. Single luxury ocean villa.",
+    createdAt: "2026-09-02T11:45:00Z",
+    updatedAt: "2026-09-14T08:30:00Z",
+  },
+  {
+    id: 4,
+    reference: "SJ-AGT-1052",
+    agentId: "AGT-701",
+    agentName: "Sophia Fernando",
+    agencyName: "Ceylon Heritage Travel",
+    guestName: "Henrik & Astrid Lindholm",
+    guestEmail: "henrik.lindholm@nordiccapital.se",
+    guestPhone: "+46 8 123 4567",
+    guestCountry: "Sweden",
+    travelersCount: 2,
+    adults: 2,
+    children: 0,
+    startDate: "2026-10-05",
+    durationDays: 4,
+    packageSlug: "tea-country-by-rail",
+    packageTitle: "Tea Country by Rail",
+    packageCustomizations: {
+      hikingLevel: "Intermediate mountain trail",
+    },
+    accommodationTier: "Heritage Tea Bungalows",
+    specialInterests: ["Nature", "Photography", "Hiking"],
+    potentialBudgetLimit: 2800,
+    currency: "USD",
+    budgetFlexibility: "Moderate",
+    estimatedCommission: 336,
+    status: "New Prospect",
+    priority: "Medium",
+    notes: "Keen on vintage observation carriage seats and trekking through high elevation cloud-forest.",
+    createdAt: "2026-09-13T14:10:00Z",
+    updatedAt: "2026-09-13T14:10:00Z",
+  },
+  {
+    id: 5,
+    reference: "SJ-AGT-1041",
+    agentId: "AGT-802",
+    agentName: "James Sterling",
+    agencyName: "Lanka Luxury Escapes",
+    guestName: "Kenji & Mai Takahashi",
+    guestEmail: "kenji.t@tokyodesign.jp",
+    guestPhone: "+81 3 5555 0192",
+    guestCountry: "Japan",
+    travelersCount: 2,
+    adults: 2,
+    children: 0,
+    startDate: "2026-11-28",
+    durationDays: 5,
+    packageSlug: "galle-fort-coastal",
+    packageTitle: "Galle Fort & Coastal Days",
+    packageCustomizations: {
+      roomType: "Dutch Colonial Verandah Suite",
+    },
+    accommodationTier: "Boutique Heritage Villa",
+    specialInterests: ["Culture", "Food", "Architecture"],
+    potentialBudgetLimit: 3600,
+    currency: "USD",
+    budgetFlexibility: "Flexible",
+    estimatedCommission: 540,
+    status: "New Prospect",
+    priority: "Medium",
+    notes: "Architectural walking tours with local historian and culinary cooking class.",
+    createdAt: "2026-09-14T07:20:00Z",
+    updatedAt: "2026-09-14T07:20:00Z",
+  },
+];
+
